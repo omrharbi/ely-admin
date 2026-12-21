@@ -1,0 +1,1 @@
+{"version":1,"projects":{"ely-admin":{"files":{"src/app/core/auth/auth.guards.spec.ts":{"failed":false,"duration":64.63186599999972,"lastRun":1797887846891},"src/app/core/auth/auth.service.spec.ts":{"failed":false,"duration":92.4049500000001,"lastRun":1797887846891},"src/app/core/http/api-error.spec.ts":{"failed":false,"duration":20.71120699999983,"lastRun":1797887846891}}}}}

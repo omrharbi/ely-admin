@@ -1,0 +1,129 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px 12px 14px;
+  overflow-y: auto;
+  background: var(--nav);
+  color: var(--nav-text);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 20px;
+
+  strong {
+    padding: 6px 9px;
+    background: var(--brand);
+    color: var(--brand-ink);
+    font: 800 21px var(--font-display);
+    letter-spacing: -0.04em;
+  }
+
+  span {
+    color: #fff;
+    font: 700 12px var(--font-display);
+    letter-spacing: 0.14em;
+  }
+}
+
+nav {
+  flex: 1;
+}
+
+.section {
+  margin: 18px 8px 6px;
+  color: var(--nav-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  color: var(--nav-text);
+  text-decoration: none;
+  transition: background-color 120ms ease-out;
+
+  &:hover {
+    background: var(--nav-hover);
+    color: #fff;
+  }
+
+  &.active {
+    background: var(--brand);
+    color: var(--brand-ink);
+    font-weight: 700;
+  }
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px 6px 8px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #363c43;
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.who {
+  display: grid;
+  min-width: 0;
+
+  strong {
+    overflow: hidden;
+    color: #fff;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    color: var(--nav-muted);
+    font-size: 12px;
+  }
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--nav-text);
+  cursor: pointer;
+
+  &:hover {
+    color: #fff;
+  }
+}

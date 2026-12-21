@@ -1,0 +1,171 @@
+.login {
+  display: grid;
+  grid-template-columns: minmax(360px, 44%) 1fr;
+  min-height: 100vh;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  padding: 40px 48px;
+  background: var(--nav);
+  color: var(--nav-text);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  strong {
+    padding: 8px 12px;
+    background: var(--brand);
+    color: var(--brand-ink);
+    font: 800 26px var(--font-display);
+    letter-spacing: -0.04em;
+  }
+
+  span {
+    color: #fff;
+    font: 700 14px var(--font-display);
+    letter-spacing: 0.14em;
+  }
+}
+
+.pitch {
+  max-width: 420px;
+
+  h2 {
+    color: #fff;
+    font-size: 32px;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 12px 0 28px;
+    font-size: 15px;
+  }
+
+  ul {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    app-icon {
+      color: var(--brand);
+    }
+  }
+}
+
+.copy {
+  margin: 0;
+  color: var(--nav-muted);
+  font-size: 12px;
+}
+
+.form-side {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+}
+
+.theme {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 380px;
+
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+  }
+}
+
+.lead {
+  margin: -12px 0 4px;
+  color: var(--muted);
+}
+
+.mobile-brand {
+  display: none;
+  font: 700 13px var(--font-display);
+  letter-spacing: 0.1em;
+
+  strong {
+    padding: 4px 8px;
+    background: var(--brand);
+    color: var(--brand-ink);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+}
+
+.alert-warn {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.password {
+  position: relative;
+
+  .input {
+    padding-right: 44px;
+  }
+}
+
+.reveal {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    display: none;
+  }
+
+  .mobile-brand {
+    display: block;
+  }
+}

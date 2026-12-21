@@ -1,0 +1,73 @@
+// Design tokens — direction "Atelier" (light) and "Night shift" (dark).
+// Every colour, radius and shadow in the app comes from here.
+
+:root {
+  color-scheme: light;
+
+  --bg: #eeefed;
+  --surface: #ffffff;
+  --surface-2: #f6f6f4;
+  --ink: #1e2228;
+  --muted: #697078;
+  --line: #d9dcde;
+  --line-strong: #c3c7cb;
+
+  --brand: #ffc400;
+  --brand-hover: #f0b800;
+  --brand-ink: #111317;
+  --accent: #ff6a13;
+
+  --nav: #1e2228;
+  --nav-hover: #2a2f36;
+  --nav-text: #c4c8cd;
+  --nav-muted: #7d848c;
+
+  --green: #18794e;
+  --green-bg: #e7f4ec;
+  --amber: #8b5a00;
+  --amber-bg: #fff3cf;
+  --red: #ba3030;
+  --red-bg: #fde8e7;
+  --focus: #2f6fdb;
+
+  --radius: 8px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 2px rgb(17 19 23 / 6%);
+  --shadow-lg: 0 16px 50px rgb(17 19 23 / 9%);
+
+  --font-body: 'Inter Variable', Inter, Arial, sans-serif;
+  --font-display: 'Archivo', 'Inter Variable', Arial, sans-serif;
+
+  --sidebar-width: 232px;
+  --topbar-height: 64px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #121417;
+  --surface: #1a1d22;
+  --surface-2: #22262c;
+  --ink: #eceef0;
+  --muted: #9aa1a9;
+  --line: #2d3238;
+  --line-strong: #3a4047;
+
+  --brand-hover: #ffd033;
+
+  --nav: #0d0f12;
+  --nav-hover: #1c2026;
+  --nav-text: #b4b9bf;
+  --nav-muted: #6d747c;
+
+  --green: #4cc38a;
+  --green-bg: #12301f;
+  --amber: #f1c453;
+  --amber-bg: #352a0c;
+  --red: #ff8a80;
+  --red-bg: #3a1716;
+  --focus: #6fa0ff;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 16px 50px rgb(0 0 0 / 45%);
+}

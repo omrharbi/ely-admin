@@ -1,0 +1,40 @@
+<div class="brand">
+  <strong>{{ brand.short }}</strong>
+  <span>{{ brand.name }}</span>
+</div>
+
+<nav aria-label="Menu principal">
+  @for (section of sections(); track section.title) {
+    <p class="section">{{ section.title }}</p>
+    <ul>
+      @for (item of section.items; track item.path) {
+        <li>
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            #rla="routerLinkActive"
+            [attr.aria-current]="rla.isActive ? 'page' : null"
+            (click)="navigate.emit()"
+          >
+            <app-icon [name]="item.icon" />
+            {{ item.label }}
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</nav>
+
+@if (auth.user(); as user) {
+  <div class="me">
+    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="who">
+      <strong>{{ user.fullName }}</strong>
+      <span>{{ user.role === 'ADMIN' ? 'Administrateur' : 'Vendeur' }}</span>
+    </div>
+  </div>
+  <button type="button" class="logout" (click)="auth.logout()">
+    <app-icon name="logout" /> Se déconnecter
+  </button>
+}

@@ -1,0 +1,161 @@
+__vite_ssr_exportName__("isApiRequest", () => { try { return isApiRequest } catch {} });
+__vite_ssr_exportName__("AuthService", () => { try { return AuthService } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/node_modules/@angular/common/fesm2022/http.mjs", {"importedNames":["HttpClient"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["computed","inject","Injectable","signal"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/node_modules/@angular/router/fesm2022/router.mjs", {"importedNames":["Router"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/node_modules/rxjs/dist/cjs/index.js", {"importedNames":["map"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["Injectable"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs");
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs");
+// src/app/core/auth/auth.service.ts
+
+
+
+
+
+// src/environments/environment.ts
+var environment = {
+  apiUrl: "",
+  brand: { short: "ELY", name: "AUTOTEILE" }
+};
+
+// src/app/core/http/api-url.ts
+function apiUrl(path) {
+  return environment.apiUrl.replace(/\/$/, "") + path;
+}
+function isApiRequest(url) {
+  return url.startsWith(apiUrl("/api/"));
+}
+
+// src/app/core/auth/session.storage.ts
+
+
+var KEY = "ely.admin.session";
+var SessionStorage = class _SessionStorage {
+  read() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) {
+        return null;
+      };
+      const session = JSON.parse(raw);
+      return session.token && session.expiresAt > Date.now() ? session : null;
+    } catch {
+      return null;
+    }
+  }
+  write(session) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(session));
+    } catch {
+    }
+  }
+  clear() {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+    }
+  }
+  static \u0275fac = function SessionStorage_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _SessionStorage)();
+  };
+  static \u0275prov = /* @__PURE__ */ __vite_ssr_import_5__.\u0275\u0275defineInjectable({ token: _SessionStorage, factory: _SessionStorage.\u0275fac, providedIn: "root" });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_5__.\u0275setClassMetadata(SessionStorage, [{
+    type: __vite_ssr_import_4__.Injectable,
+    args: [{ providedIn: "root" }]
+  }], null, null);
+})();
+
+// src/app/core/auth/auth.service.ts
+
+var AuthService = class _AuthService {
+  http = (0,__vite_ssr_import_1__.inject)((0,__vite_ssr_import_0__.HttpClient));
+  router = (0,__vite_ssr_import_1__.inject)((0,__vite_ssr_import_2__.Router));
+  storage = (0,__vite_ssr_import_1__.inject)(SessionStorage);
+  session = (0,__vite_ssr_import_1__.signal)(
+    this.storage.read(),
+    ...ngDevMode ? [{ debugName: "session" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  expiryTimer;
+  user = (0,__vite_ssr_import_1__.computed)(
+    () => this.session()?.user ?? null,
+    ...ngDevMode ? [{ debugName: "user" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  isLoggedIn = (0,__vite_ssr_import_1__.computed)(
+    () => this.session() !== null,
+    ...ngDevMode ? [{ debugName: "isLoggedIn" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  isAdmin = (0,__vite_ssr_import_1__.computed)(
+    () => this.user()?.role === "ADMIN",
+    ...ngDevMode ? [{ debugName: "isAdmin" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  constructor() {
+    this.scheduleExpiry();
+  }
+  token() {
+    const s = this.session();
+    return s && s.expiresAt > Date.now() ? s.token : null;
+  }
+  login(email, password) {
+    return this.http.post(apiUrl("/api/admin/auth/login"), { email: email.trim(), password }).pipe((0,__vite_ssr_import_3__.map)((res) => {
+      const { id, email: mail, fullName, role } = res.user;
+      const session = {
+        token: res.accessToken,
+        expiresAt: Date.parse(res.expiresAt),
+        user: { id, email: mail, fullName, role }
+      };
+      this.session.set(session);
+      this.storage.write(session);
+      this.scheduleExpiry();
+      return session.user;
+    }));
+  }
+  /** expired: the token ran out (or the server refused it) — the login page says so. */
+  logout(expired = false) {
+    clearTimeout(this.expiryTimer);
+    this.session.set(null);
+    this.storage.clear();
+    const returnUrl = expired ? this.router.url : void 0;
+    this.router.navigate(["/login"], {
+      queryParams: expired ? { expired: 1, returnUrl } : {}
+    });
+  }
+  scheduleExpiry() {
+    clearTimeout(this.expiryTimer);
+    const s = this.session();
+    if (s) {
+      this.expiryTimer = setTimeout(() => this.logout(true), Math.max(0, s.expiresAt - Date.now()));
+    }
+  }
+  static \u0275fac = function AuthService_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _AuthService)();
+  };
+  static \u0275prov = /* @__PURE__ */ __vite_ssr_import_6__.\u0275\u0275defineInjectable({ token: _AuthService, factory: _AuthService.\u0275fac, providedIn: "root" });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_6__.\u0275setClassMetadata(AuthService, [{
+    type: __vite_ssr_import_1__.Injectable,
+    args: [{ providedIn: "root" }]
+  }], () => [], null);
+})();
+
+
+//# debugId=1d9815a4-93f7-539d-8e8b-1805768d24c5
+//# sourceMappingURL=chunk-7GVAM2BN.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9ob21lL29tYXIvZWx5LWFkbWluL2NodW5rLTdHVkFNMkJOLmpzIix7InVybHMiOiI1IiwiaWRzIjoiNiJ9LFsiNyIsIjgiLCI5IiwiMTAiXSxbXSxbIjciLCI4IiwiOSIsIjEwIl0se30sIi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29tbW9uL2Zlc20yMDIyL2h0dHAubWpzIiwiL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb3JlL2Zlc20yMDIyL2NvcmUubWpzIiwiL25vZGVfbW9kdWxlcy9AYW5ndWxhci9yb3V0ZXIvZmVzbTIwMjIvcm91dGVyLm1qcyIsIi9ub2RlX21vZHVsZXMvcnhqcy9kaXN0L2Nqcy9pbmRleC5qcyJd
+//# vitestSourceMap={"version":3,"mappings":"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","names":["Injectable"],"ignoreList":[],"sources":["src/app/core/auth/auth.service.ts","src/app/core/auth/session.storage.ts","src/environments/environment.ts","src/app/core/http/api-url.ts"],"sourcesContent":["import { HttpClient } from '@angular/common/http';\nimport { computed, inject, Injectable, signal } from '@angular/core';\nimport { Router } from '@angular/router';\nimport { map, Observable } from 'rxjs';\nimport { apiUrl } from '../http/api-url';\nimport { LoginResponse, Session, SessionUser } from './auth.models';\nimport { SessionStorage } from './session.storage';\n\n@Injectable({ providedIn: 'root' })\nexport class AuthService {\n  private readonly http = inject(HttpClient);\n  private readonly router = inject(Router);\n  private readonly storage = inject(SessionStorage);\n\n  private readonly session = signal<Session | null>(this.storage.read());\n  private expiryTimer?: ReturnType<typeof setTimeout>;\n\n  readonly user = computed<SessionUser | null>(() => this.session()?.user ?? null);\n  readonly isLoggedIn = computed(() => this.session() !== null);\n  readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');\n\n  constructor() {\n    this.scheduleExpiry();\n  }\n\n  token(): string | null {\n    const s = this.session();\n    return s && s.expiresAt > Date.now() ? s.token : null;\n  }\n\n  login(email: string, password: string): Observable<SessionUser> {\n    return this.http\n      .post<LoginResponse>(apiUrl('/api/admin/auth/login'), { email: email.trim(), password })\n      .pipe(\n        map((res) => {\n          const { id, email: mail, fullName, role } = res.user;\n          const session: Session = {\n            token: res.accessToken,\n            expiresAt: Date.parse(res.expiresAt),\n            user: { id, email: mail, fullName, role },\n          };\n          this.session.set(session);\n          this.storage.write(session);\n          this.scheduleExpiry();\n          return session.user;\n        }),\n      );\n  }\n\n  /** expired: the token ran out (or the server refused it) — the login page says so. */\n  logout(expired = false): void {\n    clearTimeout(this.expiryTimer);\n    this.session.set(null);\n    this.storage.clear();\n    const returnUrl = expired ? this.router.url : undefined;\n    this.router.navigate(['/login'], {\n      queryParams: expired ? { expired: 1, returnUrl } : {},\n    });\n  }\n\n  private scheduleExpiry(): void {\n    clearTimeout(this.expiryTimer);\n    const s = this.session();\n    if (s) {\n      // setTimeout tops out at ~24.8 days; a token lasts hours.\n      this.expiryTimer = setTimeout(() => this.logout(true), Math.max(0, s.expiresAt - Date.now()));\n    }\n  }\n}\n","import { Injectable } from '@angular/core';\nimport { Session } from './auth.models';\n\nconst KEY = 'ely.admin.session';\n\n/** Keeps the session across page reloads. Storage can be blocked (private mode): then it lives in memory only. */\n@Injectable({ providedIn: 'root' })\nexport class SessionStorage {\n  read(): Session | null {\n    try {\n      const raw = localStorage.getItem(KEY);\n      if (!raw) {\n        return null;\n      }\n      const session = JSON.parse(raw) as Session;\n      return session.token && session.expiresAt > Date.now() ? session : null;\n    } catch {\n      return null;\n    }\n  }\n\n  write(session: Session): void {\n    try {\n      localStorage.setItem(KEY, JSON.stringify(session));\n    } catch {\n      /* not persisted */\n    }\n  }\n\n  clear(): void {\n    try {\n      localStorage.removeItem(KEY);\n    } catch {\n      /* nothing to clear */\n    }\n  }\n}\n","// `npm start`: calls go to /api and proxy.conf.json forwards them to the backend on :8080.\nexport const environment = {\n  apiUrl: '',\n  brand: { short: 'ELY', name: 'AUTOTEILE' },\n};\n","import { environment } from '../../../environments/environment';\n\n/** apiUrl('/api/admin/orders') → full address of the backend endpoint. */\nexport function apiUrl(path: string): string {\n  return environment.apiUrl.replace(/\\/$/, '') + path;\n}\n\nexport function isApiRequest(url: string): boolean {\n  return url.startsWith(apiUrl('/api/'));\n}\n"],"file":"/chunk-7GVAM2BN.js"}
