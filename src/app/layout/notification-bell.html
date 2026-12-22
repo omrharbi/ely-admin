@@ -1,0 +1,58 @@
+<button
+  type="button"
+  class="btn btn-ghost btn-icon bell"
+  (click)="toggle()"
+  [attr.aria-expanded]="open()"
+  aria-haspopup="true"
+  [attr.aria-label]="
+    notifications.unreadCount() > 0
+      ? 'Notifications, ' + notifications.unreadCount() + ' non lues'
+      : 'Notifications'
+  "
+>
+  <app-icon name="bell" />
+  @if (notifications.unreadCount() > 0) {
+    <span class="count" aria-hidden="true">{{
+      notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount()
+    }}</span>
+  }
+</button>
+
+@if (open()) {
+  <div class="panel card" role="dialog" aria-label="Notifications">
+    <header>
+      <strong>Notifications</strong>
+      @if (notifications.unreadCount() > 0) {
+        <button type="button" class="link" (click)="notifications.markAllRead()">
+          Tout marquer comme lu
+        </button>
+      }
+    </header>
+
+    @if (notifications.items().length === 0) {
+      <p class="empty">
+        {{ notifications.loaded() ? 'Aucune notification pour le moment.' : 'Chargement…' }}
+      </p>
+    } @else {
+      <ul>
+        @for (item of notifications.items(); track item.id) {
+          <li>
+            <button type="button" class="item" [class.unread]="!item.read" (click)="select(item)">
+              <span class="type" [attr.data-type]="item.type"
+                ><app-icon [name]="icon[item.type]" [size]="16"
+              /></span>
+              <span class="text">
+                <strong>{{ item.title }}</strong>
+                <span class="message">{{ item.message }}</span>
+                <span class="time">{{ item.createdAt | relativeTime }}</span>
+              </span>
+              @if (!item.read) {
+                <span class="dot" aria-label="Non lue"></span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}

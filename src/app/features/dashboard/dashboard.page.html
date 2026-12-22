@@ -1,0 +1,190 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow">{{ brand.short }} {{ brand.name }} · {{ today }}</p>
+    <h1>Bonjour {{ firstName() }}</h1>
+    <p class="subtitle">Vue d'ensemble des opérations du jour.</p>
+  </div>
+  @if (store.locations().length > 1) {
+    <label class="location">
+      <span class="sr-only">Garage</span>
+      <select class="select" (change)="onLocation($event)">
+        <option value="">Tous les garages</option>
+        @for (l of store.locations(); track l.id) {
+          <option [value]="l.id">{{ l.name }}</option>
+        }
+      </select>
+    </label>
+  }
+</header>
+
+@if (auth.isAdmin()) {
+  <section class="kpis" aria-label="Ventes">
+    @if (store.overview().error; as error) {
+      <p class="alert alert-danger kpi-error" role="alert">{{ error }}</p>
+    } @else if (store.overview().loading) {
+      @for (i of [1, 2, 3, 4]; track i) {
+        <app-kpi-card label=" " [loading]="true" />
+      }
+    } @else {
+      @for (k of kpis(); track k.label) {
+        <app-kpi-card [label]="k.label" [value]="k.value" unit="MAD" [hint]="k.hint" />
+      }
+    }
+  </section>
+}
+
+<div class="grid">
+  <div class="main-col">
+    <app-panel
+      heading="Stock à surveiller"
+      link="/stock"
+      [linkParams]="{ lowOnly: true }"
+      [loading]="store.lowStock().loading"
+      [error]="store.lowStock().error"
+      [empty]="store.lowStock().data?.content?.length === 0"
+      emptyText="Aucun article sous son seuil d'alerte."
+    >
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Article</th>
+              <th>Garage</th>
+              <th class="right">Disponible</th>
+              <th>État</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of store.lowStock().data?.content; track s.productId + s.locationId) {
+              <tr>
+                <td>
+                  <strong>{{ s.productName }}</strong>
+                  @if (s.brand) {
+                    <span class="muted"> · {{ s.brand }}</span>
+                  }
+                </td>
+                <td>{{ s.locationName }}</td>
+                <td class="right num">{{ s.available }} / {{ s.lowStockThreshold }}</td>
+                <td>
+                  <span [class]="'badge badge-' + stockStatus[s.status].tone">{{
+                    stockStatus[s.status].label
+                  }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (
+        (store.lowStock().data?.totalElements ?? 0) > (store.lowStock().data?.content?.length ?? 0)
+      ) {
+        <p class="more">
+          + {{ store.lowStock().data!.totalElements - store.lowStock().data!.content.length }}
+          autres articles à réapprovisionner
+        </p>
+      }
+    </app-panel>
+
+    <app-panel
+      heading="Dernières commandes"
+      link="/orders"
+      [loading]="store.orders().loading"
+      [error]="store.orders().error"
+      [empty]="store.orders().data?.content?.length === 0"
+      emptyText="Aucune commande pour le moment."
+    >
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Commande</th>
+              <th>Client</th>
+              <th class="right">Total (MAD)</th>
+              <th>Statut</th>
+              <th class="right">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of store.orders().data?.content; track o.id) {
+              <tr>
+                <td>
+                  <strong>{{ o.orderNumber }}</strong>
+                  <span class="channel">{{ o.channel === 'WEB' ? 'Site' : 'Magasin' }}</span>
+                </td>
+                <td>{{ o.customerName }}</td>
+                <td class="right num">
+                  {{ o.totalCents | money }}
+                  @if (o.balanceCents > 0 && o.status === 'DELIVERED') {
+                    <span class="owed">reste {{ o.balanceCents | money }}</span>
+                  }
+                </td>
+                <td>
+                  <span [class]="'badge badge-' + orderStatus[o.status].tone">{{
+                    orderStatus[o.status].label
+                  }}</span>
+                </td>
+                <td class="right muted">{{ o.createdAt | relativeTime }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-panel>
+  </div>
+
+  <aside class="side-col">
+    <app-panel heading="À traiter" [loading]="store.toDo().loading" [error]="store.toDo().error">
+      @if (store.toDo().data; as t) {
+        <ul class="todo">
+          <li>
+            <a routerLink="/orders" [queryParams]="{ status: 'PENDING_CONFIRMATION' }">
+              <span>Commandes du site à confirmer</span>
+              <strong class="num" [class.hot]="t.toConfirm > 0">{{ t.toConfirm }}</strong>
+            </a>
+          </li>
+          <li>
+            <a routerLink="/orders" [queryParams]="{ transferStatus: 'RECEIPT_SENT' }">
+              <span>Virements à vérifier</span>
+              <strong class="num" [class.hot]="t.transfersToCheck > 0">{{
+                t.transfersToCheck
+              }}</strong>
+            </a>
+          </li>
+          <li>
+            <a routerLink="/stock" [queryParams]="{ lowOnly: true }">
+              <span>Articles sous le seuil</span>
+              <strong class="num" [class.hot]="(store.lowStock().data?.totalElements ?? 0) > 0">{{
+                store.lowStock().data?.totalElements ?? '—'
+              }}</strong>
+            </a>
+          </li>
+        </ul>
+      }
+    </app-panel>
+
+    <app-panel
+      heading="Crédit clients"
+      link="/credit"
+      [loading]="store.credit().loading"
+      [error]="store.credit().error"
+    >
+      @if (store.credit().data; as c) {
+        <div class="credit">
+          <p class="label">Reste à encaisser</p>
+          <p class="amount num">{{ c.totalBalanceCents | money }} <span>MAD</span></p>
+          <p class="muted">
+            {{ c.customersWithBalance }} client{{ c.customersWithBalance > 1 ? 's' : '' }}
+          </p>
+          @if (c.totalOverdueCents > 0) {
+            <p class="overdue">
+              Dont {{ c.totalOverdueCents | money }} MAD en retard ·
+              {{ c.customersOverdue }} client{{ c.customersOverdue > 1 ? 's' : '' }}
+            </p>
+          } @else {
+            <p class="on-time">Aucun paiement en retard</p>
+          }
+        </div>
+      }
+    </app-panel>
+  </aside>
+</div>

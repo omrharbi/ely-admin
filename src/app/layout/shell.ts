@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { NotificationService } from '../core/notifications/notification.service';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
@@ -75,6 +76,10 @@ import { Topbar } from './topbar';
 export class Shell {
   private readonly router = inject(Router);
   protected readonly drawerOpen = signal(false);
+
+  constructor() {
+    inject(NotificationService).start(inject(DestroyRef));
+  }
 
   /** data.heading of the deepest active route. */
   protected readonly heading = toSignal(

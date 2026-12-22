@@ -1,53 +1,81 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { Icon } from '../../shared/icon/icon';
+import { formatCents, formatCount, formatMargin } from '../../shared/format/money';
+import { MoneyPipe } from '../../shared/format/money.pipe';
+import { RelativeTimePipe } from '../../shared/format/relative-time';
+import { ORDER_STATUS, STOCK_STATUS } from '../../shared/labels/order-labels';
 import { environment } from '../../../environments/environment';
+import { DashboardStore } from './dashboard.store';
+import { KpiCard } from './widgets/kpi-card';
+import { Panel } from './widgets/panel';
 
-/** Step 1: greeting only. Step 2 brings the KPIs, stock alerts and notifications. */
+const TODAY = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, Icon],
-  template: `
-    <header class="page-header">
-      <div>
-        <p class="eyebrow">{{ brand.short }} {{ brand.name }}</p>
-        <h1>Bonjour {{ firstName() }}</h1>
-        <p class="subtitle">Vue d'ensemble des opérations du jour.</p>
-      </div>
-    </header>
-
-    <section class="card empty">
-      <app-icon name="chart" [size]="28" />
-      <h2>Le tableau de bord arrive à l'étape suivante</h2>
-      <p>Chiffre d'affaires du jour, alertes de stock et dernières commandes s'afficheront ici.</p>
-      <a class="btn btn-secondary" routerLink="/orders">Voir les commandes</a>
-    </section>
-  `,
-  styles: `
-    .empty {
-      display: grid;
-      justify-items: center;
-      gap: 8px;
-      padding: 48px 24px;
-      text-align: center;
-      app-icon {
-        color: var(--muted);
-      }
-      h2 {
-        font-size: 17px;
-      }
-      p {
-        max-width: 420px;
-        margin: 0 0 8px;
-        color: var(--muted);
-      }
-    }
-  `,
+  imports: [RouterLink, KpiCard, Panel, MoneyPipe, RelativeTimePipe],
+  providers: [DashboardStore],
+  templateUrl: './dashboard.page.html',
+  styleUrl: './dashboard.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DashboardPage {
+export class DashboardPage implements OnInit {
+  protected readonly store = inject(DashboardStore);
+  protected readonly auth = inject(AuthService);
   protected readonly brand = environment.brand;
-  private readonly auth = inject(AuthService);
+  protected readonly orderStatus = ORDER_STATUS;
+  protected readonly stockStatus = STOCK_STATUS;
+
   protected readonly firstName = computed(() => this.auth.user()?.fullName.split(' ')[0] ?? '');
+  protected readonly today = capitalize(TODAY.format(new Date()));
+
+  /** The four sales cards (ADMIN). */
+  protected readonly kpis = computed(() => {
+    const o = this.store.overview().data;
+    if (!o) {
+      return [];
+    }
+    const sales = (n: number) => `${formatCount(n)} vente${n > 1 ? 's' : ''}`;
+    const margin = formatMargin(o.todaySales.profitCents, o.todaySales.revenueCents);
+    return [
+      {
+        label: "Chiffre d'affaires du jour",
+        value: formatCents(o.todaySales.revenueCents),
+        hint: sales(o.todaySales.salesCount),
+      },
+      {
+        label: 'Bénéfice du jour',
+        value: formatCents(o.todaySales.profitCents),
+        hint: margin ? `Marge ${margin}` : 'Aucune vente',
+      },
+      {
+        label: 'Cette semaine',
+        value: formatCents(o.thisWeek.revenueCents),
+        hint: sales(o.thisWeek.salesCount),
+      },
+      {
+        label: 'Ce mois',
+        value: formatCents(o.thisMonth.revenueCents),
+        hint: `${sales(o.thisMonth.salesCount)} · bénéfice ${formatCents(o.thisMonth.profitCents)}`,
+      },
+    ];
+  });
+
+  ngOnInit(): void {
+    this.store.init();
+  }
+
+  protected onLocation(event: Event): void {
+    this.store.selectLocation((event.target as HTMLSelectElement).value);
+  }
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

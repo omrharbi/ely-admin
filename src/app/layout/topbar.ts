@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { ThemeService } from '../core/theme/theme.service';
 import { Icon } from '../shared/icon/icon';
+import { NotificationBell } from './notification-bell';
 
 @Component({
   selector: 'app-topbar',
-  imports: [Icon],
+  imports: [Icon, NotificationBell],
   template: `
     <button
       type="button"
@@ -16,6 +17,7 @@ import { Icon } from '../shared/icon/icon';
     </button>
     <p class="title">{{ heading() }}</p>
     <span class="spacer"></span>
+    <app-notification-bell />
     <button
       type="button"
       class="btn btn-ghost btn-icon"
