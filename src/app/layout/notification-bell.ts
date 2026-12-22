@@ -26,7 +26,7 @@ const TYPE_ICON: Record<NotificationType, IconName> = {
 export class NotificationBell {
   protected readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
-  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected readonly open = signal(false);
   protected readonly icon = TYPE_ICON;

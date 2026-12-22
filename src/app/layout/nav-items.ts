@@ -27,6 +27,7 @@ export const NAV: NavSection[] = [
     title: 'Stock',
     items: [
       { label: 'Articles', path: '/products', icon: 'package' },
+      { label: 'Catégories', path: '/categories', icon: 'tag', adminOnly: true },
       { label: 'Stock', path: '/stock', icon: 'boxes' },
       { label: 'Mouvements', path: '/movements', icon: 'arrows' },
       { label: 'Fournisseurs', path: '/suppliers', icon: 'truck', adminOnly: true },

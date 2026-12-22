@@ -1,0 +1,393 @@
+<a class="back" routerLink="/products"><app-icon name="arrowLeft" [size]="16" /> Articles</a>
+
+@if (loadError(); as e) {
+  <p class="alert alert-danger" role="alert">{{ e }}</p>
+} @else if (loading()) {
+  <span class="skeleton title-skeleton"></span>
+  <span class="skeleton block-skeleton"></span>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <header class="page-header">
+      <div>
+        <h1>{{ isNew() ? 'Nouvel article' : product()?.name }}</h1>
+        @if (product(); as p) {
+          <p class="subtitle">
+            {{ p.reference ? 'Réf. ' + p.reference + ' · ' : '' }}Adresse sur le site : /{{
+              p.urlSlug
+            }}
+          </p>
+        } @else {
+          <p class="subtitle">
+            Pneu, huile ou pièce : remplissez les informations puis enregistrez.
+          </p>
+        }
+      </div>
+      <div class="header-actions">
+        <a class="btn btn-secondary" routerLink="/products">Annuler</a>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Enregistrement…' : isNew() ? "Créer l'article" : 'Enregistrer' }}
+        </button>
+      </div>
+    </header>
+
+    @if (saveError(); as e) {
+      <p class="alert alert-danger save-error" role="alert">{{ e }}</p>
+    }
+
+    <div class="layout">
+      <div class="col">
+        <!-- General -->
+        <section class="card section">
+          <h2>Informations</h2>
+
+          <div class="field">
+            <span class="label" id="type-label">Type</span>
+            <div class="segmented" role="group" aria-labelledby="type-label">
+              @for (t of types; track t.value) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="type() === t.value"
+                  (click)="setType(t.value)"
+                >
+                  {{ t.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="brand">Marque *</label>
+              <input
+                id="brand"
+                class="input"
+                formControlName="brand"
+                placeholder="ex. Michelin"
+                [class.invalid]="showError(form.controls.brand)"
+              />
+              @if (showError(form.controls.brand)) {
+                <span class="error">Saisissez la marque.</span>
+              }
+            </div>
+            <div class="field">
+              <label for="model">Modèle</label>
+              <input id="model" class="input" formControlName="model" placeholder="ex. Primacy 4" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="name">Nom {{ type() === 'TIRE' ? '' : '*' }}</label>
+            <input
+              id="name"
+              class="input"
+              formControlName="name"
+              [placeholder]="
+                type() === 'TIRE' ? 'Généré automatiquement' : 'ex. Castrol Edge 5W30 5L'
+              "
+              [class.invalid]="showError(form.controls.name)"
+            />
+            @if (showError(form.controls.name)) {
+              <span class="error">Saisissez le nom de l'article.</span>
+            } @else if (type() === 'TIRE') {
+              <span class="hint"
+                >Laissez vide : « Marque Modèle 205/55 R16 91V » est construit à partir des
+                dimensions.</span
+              >
+            }
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="reference">Référence interne</label>
+              <input
+                id="reference"
+                class="input"
+                formControlName="reference"
+                placeholder="ex. MIC-2055516"
+                [class.invalid]="showError(form.controls.reference)"
+              />
+              @if (showError(form.controls.reference)) {
+                <span class="error">Lettres, chiffres et . _ / - seulement.</span>
+              }
+            </div>
+            <div class="field">
+              <label for="category">Catégorie</label>
+              <select id="category" class="select input-like" formControlName="categoryId">
+                <option value="">Sans catégorie</option>
+                @for (c of categories(); track c.id) {
+                  <option [value]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="description">Description</label>
+            <textarea
+              id="description"
+              class="input textarea"
+              formControlName="description"
+              placeholder="Affichée sur la page de l'article du site."
+            ></textarea>
+          </div>
+        </section>
+
+        <!-- Tire -->
+        @if (type() === 'TIRE') {
+          <section class="card section" formGroupName="tire">
+            <h2>Dimensions du pneu</h2>
+            <div class="row row-3">
+              <div class="field">
+                <label for="width">Largeur (mm) *</label>
+                <input
+                  id="width"
+                  class="input"
+                  type="number"
+                  inputmode="numeric"
+                  formControlName="widthMm"
+                  placeholder="ex. 205"
+                  [class.invalid]="showError(form.controls.tire.controls.widthMm)"
+                />
+                @if (showError(form.controls.tire.controls.widthMm)) {
+                  <span class="error">Entre 125 et 355.</span>
+                }
+              </div>
+              <div class="field">
+                <label for="ratio">Hauteur (%) *</label>
+                <input
+                  id="ratio"
+                  class="input"
+                  type="number"
+                  inputmode="numeric"
+                  formControlName="aspectRatio"
+                  placeholder="ex. 55"
+                  [class.invalid]="showError(form.controls.tire.controls.aspectRatio)"
+                />
+                @if (showError(form.controls.tire.controls.aspectRatio)) {
+                  <span class="error">Entre 25 et 85.</span>
+                }
+              </div>
+              <div class="field">
+                <label for="rim">Diamètre (pouces) *</label>
+                <input
+                  id="rim"
+                  class="input"
+                  type="number"
+                  inputmode="numeric"
+                  formControlName="rimDiameterInch"
+                  placeholder="ex. 16"
+                  [class.invalid]="showError(form.controls.tire.controls.rimDiameterInch)"
+                />
+                @if (showError(form.controls.tire.controls.rimDiameterInch)) {
+                  <span class="error">Entre 12 et 24.</span>
+                }
+              </div>
+            </div>
+
+            <div class="row row-3">
+              <div class="field">
+                <label for="load">Indice de charge</label>
+                <input
+                  id="load"
+                  class="input"
+                  type="number"
+                  inputmode="numeric"
+                  formControlName="loadIndex"
+                  placeholder="ex. 91"
+                  [class.invalid]="showError(form.controls.tire.controls.loadIndex)"
+                />
+                @if (showError(form.controls.tire.controls.loadIndex)) {
+                  <span class="error">Entre 50 et 130.</span>
+                }
+              </div>
+              <div class="field">
+                <label for="speed">Indice de vitesse</label>
+                <input
+                  id="speed"
+                  class="input upper"
+                  formControlName="speedRating"
+                  placeholder="ex. V"
+                  maxlength="2"
+                  [class.invalid]="showError(form.controls.tire.controls.speedRating)"
+                />
+                @if (showError(form.controls.tire.controls.speedRating)) {
+                  <span class="error">1 ou 2 lettres, ex. V.</span>
+                }
+              </div>
+              <div class="field">
+                <label for="season">Saison</label>
+                <select id="season" class="select input-like" formControlName="season">
+                  <option value="">Non précisée</option>
+                  @for (s of seasons; track s.value) {
+                    <option [value]="s.value">{{ s.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="checks">
+              <label class="check"
+                ><input type="checkbox" formControlName="reinforced" /> Renforcé (XL)</label
+              >
+              <label class="check"
+                ><input type="checkbox" formControlName="runflat" /> Runflat</label
+              >
+            </div>
+
+            <h3>Étiquette européenne</h3>
+            <div class="row row-3">
+              <div class="field">
+                <label for="fuel">Consommation (A–E)</label>
+                <input
+                  id="fuel"
+                  class="input upper"
+                  formControlName="fuelEfficiencyClass"
+                  maxlength="1"
+                  placeholder="ex. B"
+                  [class.invalid]="showError(form.controls.tire.controls.fuelEfficiencyClass)"
+                />
+              </div>
+              <div class="field">
+                <label for="wet">Adhérence sol mouillé (A–E)</label>
+                <input
+                  id="wet"
+                  class="input upper"
+                  formControlName="wetGripClass"
+                  maxlength="1"
+                  placeholder="ex. A"
+                  [class.invalid]="showError(form.controls.tire.controls.wetGripClass)"
+                />
+              </div>
+              <div class="field">
+                <label for="noise">Bruit (dB)</label>
+                <input
+                  id="noise"
+                  class="input"
+                  type="number"
+                  inputmode="numeric"
+                  formControlName="noiseDb"
+                  placeholder="ex. 70"
+                  [class.invalid]="showError(form.controls.tire.controls.noiseDb)"
+                />
+              </div>
+            </div>
+            @if (
+              showError(form.controls.tire.controls.fuelEfficiencyClass) ||
+              showError(form.controls.tire.controls.wetGripClass) ||
+              showError(form.controls.tire.controls.noiseDb)
+            ) {
+              <span class="error">Classes de A à E, bruit entre 50 et 90 dB.</span>
+            }
+          </section>
+        }
+
+        <!-- Photos -->
+        <section class="card section">
+          <h2>Photos</h2>
+          <app-product-photos
+            [productId]="id() ?? null"
+            [(photos)]="photos"
+            [(pendingFiles)]="pendingFiles"
+          />
+        </section>
+      </div>
+
+      <aside class="col">
+        <section class="card section">
+          <h2>Prix</h2>
+          <div class="row">
+            <div class="field">
+              <label for="sale">Prix de vente TTC *</label>
+              <div class="suffix">
+                <input
+                  id="sale"
+                  class="input num"
+                  inputmode="decimal"
+                  formControlName="salePrice"
+                  placeholder="0,00"
+                  [class.invalid]="showError(form.controls.salePrice)"
+                />
+                <span>MAD</span>
+              </div>
+            </div>
+            <div class="field vat">
+              <label for="saleVat">TVA</label>
+              <div class="suffix">
+                <input id="saleVat" class="input num" type="number" formControlName="saleVatRate" />
+                <span>%</span>
+              </div>
+            </div>
+          </div>
+          @if (showError(form.controls.salePrice)) {
+            <span class="error">Saisissez un prix, ex. 1280 ou 1280,50.</span>
+          } @else if (priceInfo().saleHt) {
+            <span class="hint">Soit {{ priceInfo().saleHt }} MAD HT.</span>
+          }
+
+          @if (auth.isAdmin()) {
+            <hr />
+            <div class="row">
+              <div class="field">
+                <label for="purchase">Prix d'achat HT</label>
+                <div class="suffix">
+                  <input
+                    id="purchase"
+                    class="input num"
+                    inputmode="decimal"
+                    formControlName="purchasePrice"
+                    placeholder="0,00"
+                    [class.invalid]="showError(form.controls.purchasePrice)"
+                  />
+                  <span>MAD</span>
+                </div>
+              </div>
+              <div class="field vat">
+                <label for="purchaseVat">TVA</label>
+                <div class="suffix">
+                  <input
+                    id="purchaseVat"
+                    class="input num"
+                    type="number"
+                    formControlName="purchaseVatRate"
+                  />
+                  <span>%</span>
+                </div>
+              </div>
+            </div>
+            @if (showError(form.controls.purchasePrice)) {
+              <span class="error">Prix non valide, ex. 950 ou 950,00.</span>
+            } @else if (priceInfo().purchaseTtc) {
+              <span class="hint">Soit {{ priceInfo().purchaseTtc }} MAD TTC.</span>
+            }
+            @if (priceInfo().margin; as m) {
+              <p class="margin" [class.loss]="priceInfo().loss">
+                <span>Marge</span> <strong class="num">{{ m }}</strong>
+              </p>
+            }
+
+            <div class="field">
+              <label for="supplier">Fournisseur</label>
+              <select id="supplier" class="select input-like" formControlName="supplierId">
+                <option value="">Aucun</option>
+                @for (s of suppliers(); track s.id) {
+                  <option [value]="s.id">{{ s.name }}</option>
+                }
+              </select>
+            </div>
+          }
+        </section>
+
+        <section class="card section">
+          <h2>Visibilité</h2>
+          <label class="check">
+            <input type="checkbox" formControlName="active" />
+            <span><strong>En vente</strong> sur le site et au magasin</span>
+          </label>
+          <p class="hint">
+            Décochez pour masquer l'article sans le supprimer (historique des ventes conservé).
+          </p>
+        </section>
+      </aside>
+    </div>
+  </form>
+}

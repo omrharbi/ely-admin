@@ -1,0 +1,150 @@
+<a class="back" routerLink="/products"><app-icon name="arrowLeft" [size]="16" /> Articles</a>
+
+<header class="page-header">
+  <div>
+    <h1>Catégories</h1>
+    <p class="subtitle">
+      Classez vos articles (pneus tourisme, batteries, filtres…) pour les filtrer au magasin et sur
+      le site.
+    </p>
+  </div>
+</header>
+
+<section class="card section">
+  <h2>Nouvelle catégorie</h2>
+  <form class="add" [formGroup]="addForm" (ngSubmit)="add()" novalidate>
+    <div class="field">
+      <label for="new-name">Nom *</label>
+      <input
+        id="new-name"
+        class="input"
+        formControlName="name"
+        placeholder="Batteries"
+        [class.invalid]="addForm.controls.name.invalid && addForm.controls.name.touched"
+      />
+      @if (addForm.controls.name.invalid && addForm.controls.name.touched) {
+        <span class="error">Saisissez un nom (80 caractères max).</span>
+      }
+    </div>
+    <div class="field grow">
+      <label for="new-desc">Description</label>
+      <input id="new-desc" class="input" formControlName="description" placeholder="Optionnelle" />
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="adding()">
+      <app-icon name="plus" /> {{ adding() ? 'Ajout…' : 'Ajouter la catégorie' }}
+    </button>
+  </form>
+  @if (addError(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  }
+</section>
+
+<section class="card section">
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading()) {
+    @for (i of [1, 2, 3]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (categories().length === 0) {
+    <p class="muted empty">Aucune catégorie pour le moment. Ajoutez-en une ci-dessus.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Description</th>
+            <th class="right">Articles</th>
+            <th class="right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of categories(); track c.id) {
+            @if (editingId() === c.id) {
+              <tr class="editing" [formGroup]="editForm">
+                <td>
+                  <input
+                    class="input"
+                    formControlName="name"
+                    aria-label="Nom"
+                    [class.invalid]="editForm.controls.name.invalid"
+                  />
+                </td>
+                <td>
+                  <input class="input" formControlName="description" aria-label="Description" />
+                </td>
+                <td class="right num">{{ c.productCount }}</td>
+                <td class="right actions">
+                  <button type="button" class="btn btn-secondary" (click)="editingId.set(null)">
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="savingEdit()"
+                    (click)="saveEdit(c)"
+                  >
+                    Enregistrer
+                  </button>
+                </td>
+              </tr>
+              @if (editError(); as e) {
+                <tr>
+                  <td colspan="4">
+                    <span class="error">{{ e }}</span>
+                  </td>
+                </tr>
+              }
+            } @else {
+              <tr>
+                <td>
+                  <strong>{{ c.name }}</strong>
+                </td>
+                <td class="muted">{{ c.description || '—' }}</td>
+                <td class="right num">
+                  <a class="row-link" routerLink="/products" [queryParams]="{ categoryId: c.id }">{{
+                    c.productCount
+                  }}</a>
+                  @if (c.productCount !== c.activeProductCount) {
+                    <span class="muted"> ({{ c.activeProductCount }} en vente)</span>
+                  }
+                </td>
+                <td class="right actions">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon"
+                    (click)="startEdit(c)"
+                    [attr.aria-label]="'Modifier ' + c.name"
+                    title="Modifier"
+                  >
+                    <app-icon name="edit" [size]="16" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon"
+                    (click)="toDelete.set(c)"
+                    [attr.aria-label]="'Supprimer ' + c.name"
+                    title="Supprimer"
+                  >
+                    <app-icon name="trash" [size]="16" />
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<app-confirm-dialog
+  [open]="toDelete() !== null"
+  [heading]="'Supprimer « ' + (toDelete()?.name ?? '') + ' » ?'"
+  message="Possible seulement si la catégorie ne contient aucun article. Cette action est définitive."
+  confirmLabel="Supprimer la catégorie"
+  [busy]="deleting()"
+  (confirm)="confirmDelete()"
+  (cancel)="toDelete.set(null)"
+/>

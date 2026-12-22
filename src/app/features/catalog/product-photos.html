@@ -1,0 +1,96 @@
+<div class="grid">
+  @for (p of photos(); track p.id; let first = $first) {
+    <figure class="tile">
+      <img [src]="p.url" alt="" />
+      @if (first) {
+        <span class="main-tag">Principale</span>
+      }
+      <div class="tools">
+        @if (!first) {
+          <button
+            type="button"
+            (click)="makeMain(p)"
+            title="Définir comme principale"
+            aria-label="Définir comme photo principale"
+          >
+            <app-icon name="star" [size]="15" />
+          </button>
+        }
+        <button
+          type="button"
+          (click)="toDelete.set(p)"
+          title="Supprimer"
+          aria-label="Supprimer la photo"
+        >
+          <app-icon name="trash" [size]="15" />
+        </button>
+      </div>
+    </figure>
+  }
+
+  @for (p of pending(); track p.preview; let i = $index; let first = $first) {
+    <figure class="tile">
+      <img [src]="p.preview" alt="" />
+      @if (first && photos().length === 0) {
+        <span class="main-tag">Principale</span>
+      }
+      <div class="tools">
+        @if (!first) {
+          <button
+            type="button"
+            (click)="makePendingMain(i)"
+            title="Définir comme principale"
+            aria-label="Définir comme photo principale"
+          >
+            <app-icon name="star" [size]="15" />
+          </button>
+        }
+        <button
+          type="button"
+          (click)="removePending(i)"
+          title="Retirer"
+          aria-label="Retirer la photo"
+        >
+          <app-icon name="close" [size]="15" />
+        </button>
+      </div>
+    </figure>
+  }
+
+  @for (slot of uploadingSlots(); track slot) {
+    <div class="tile"><span class="skeleton fill"></span></div>
+  }
+
+  @if (count() < max) {
+    <label
+      class="drop"
+      [class.over]="dragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="dragOver.set(false)"
+      (drop)="onDrop($event)"
+    >
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        (change)="onPick($event)"
+      />
+      <app-icon name="image" [size]="22" />
+      <span>Ajouter des photos</span>
+      <small>JPEG, PNG, WebP · 10 Mo max</small>
+    </label>
+  }
+</div>
+<p class="hint">
+  {{ count() }} / {{ max }} photos. La première est affichée dans la liste et sur le site.
+</p>
+
+<app-confirm-dialog
+  [open]="toDelete() !== null"
+  heading="Supprimer cette photo ?"
+  message="Elle sera retirée de l'article et du site. Cette action est définitive."
+  confirmLabel="Supprimer la photo"
+  [busy]="deleting()"
+  (confirm)="confirmDelete()"
+  (cancel)="toDelete.set(null)"
+/>

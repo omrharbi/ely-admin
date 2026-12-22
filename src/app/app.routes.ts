@@ -6,7 +6,7 @@ const soon = () => import('./features/coming-soon/coming-soon.page').then((m) =>
 
 /** Menu entries not built yet: one placeholder route each (replaced step by step). */
 const placeholders: Routes = NAV.flatMap((s) => s.items)
-  .filter((i) => i.path !== '/')
+  .filter((i) => !['/', '/products', '/categories'].includes(i.path))
   .map((i) => ({
     path: i.path.slice(1),
     title: `${i.label} · ELY`,
@@ -34,6 +34,35 @@ export const routes: Routes = [
         data: { heading: 'Tableau de bord' },
         loadComponent: () =>
           import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'products',
+        title: 'Articles · ELY',
+        data: { heading: 'Articles' },
+        loadComponent: () =>
+          import('./features/catalog/product-list.page').then((m) => m.ProductListPage),
+      },
+      {
+        path: 'products/new',
+        title: 'Nouvel article · ELY',
+        data: { heading: 'Articles' },
+        loadComponent: () =>
+          import('./features/catalog/product-form.page').then((m) => m.ProductFormPage),
+      },
+      {
+        path: 'products/:id',
+        title: 'Article · ELY',
+        data: { heading: 'Articles' },
+        loadComponent: () =>
+          import('./features/catalog/product-form.page').then((m) => m.ProductFormPage),
+      },
+      {
+        path: 'categories',
+        title: 'Catégories · ELY',
+        data: { heading: 'Catégories' },
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/catalog/categories.page').then((m) => m.CategoriesPage),
       },
       ...placeholders,
     ],

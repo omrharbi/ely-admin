@@ -1,0 +1,165 @@
+<header class="page-header">
+  <div>
+    <h1>Articles</h1>
+    <p class="subtitle">
+      @if (result(); as r) {
+        {{ r.totalElements }} article{{ r.totalElements > 1 ? 's' : '' }}
+        {{ hasFilter() ? 'trouvé' + (r.totalElements > 1 ? 's' : '') : 'au catalogue' }}
+      } @else {
+        Catalogue des pneus, huiles et pièces.
+      }
+    </p>
+  </div>
+  <div class="header-actions">
+    @if (auth.isAdmin()) {
+      <a class="btn btn-secondary" routerLink="/categories"><app-icon name="tag" /> Catégories</a>
+    }
+    <a class="btn btn-primary" routerLink="/products/new"
+      ><app-icon name="plus" /> Nouvel article</a
+    >
+  </div>
+</header>
+
+<section class="card list">
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Rechercher</span>
+      <input
+        class="input"
+        type="search"
+        placeholder="Nom, marque, modèle ou référence…"
+        [value]="filter().q ?? ''"
+        (input)="onSearch($event)"
+      />
+    </label>
+
+    <div class="segmented" role="group" aria-label="Type d'article">
+      <button type="button" [attr.aria-pressed]="!filter().type" (click)="setType(undefined)">
+        Tous
+      </button>
+      @for (t of types; track t.value) {
+        <button
+          type="button"
+          [attr.aria-pressed]="filter().type === t.value"
+          (click)="setType(t.value)"
+        >
+          {{ t.label }}s
+        </button>
+      }
+    </div>
+
+    <label>
+      <span class="sr-only">Catégorie</span>
+      <select class="select" (change)="onCategory($event)">
+        <option value="" [selected]="!filter().categoryId">Toutes les catégories</option>
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id" [selected]="filter().categoryId === c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      <span class="sr-only">Statut</span>
+      <select class="select" (change)="onActive($event)">
+        <option value="" [selected]="filter().active == null">Tous les statuts</option>
+        <option value="true" [selected]="filter().active === true">En vente</option>
+        <option value="false" [selected]="filter().active === false">Masqués</option>
+      </select>
+    </label>
+
+    @if (hasFilter()) {
+      <button type="button" class="btn btn-ghost" (click)="clear()">Effacer les filtres</button>
+    }
+  </div>
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading() && !result()) {
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (result()?.content?.length === 0) {
+    <div class="empty">
+      @if (hasFilter()) {
+        <p><strong>Aucun article ne correspond à ces filtres.</strong></p>
+        <button type="button" class="btn btn-secondary" (click)="clear()">
+          Effacer les filtres
+        </button>
+      } @else {
+        <app-icon name="package" [size]="28" />
+        <p><strong>Le catalogue est vide.</strong></p>
+        <p class="muted">
+          Ajoutez vos pneus, huiles et pièces pour les vendre au magasin et sur le site.
+        </p>
+        <a class="btn btn-primary" routerLink="/products/new"
+          ><app-icon name="plus" /> Nouvel article</a
+        >
+      }
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-wrap" [class.dim]="loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="photo-col"><span class="sr-only">Photo</span></th>
+            <th>Article</th>
+            <th>Type</th>
+            <th>Catégorie</th>
+            <th class="right">Prix de vente TTC</th>
+            @if (auth.isAdmin()) {
+              <th class="right">Prix d'achat TTC</th>
+              <th class="right">Marge</th>
+            }
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of r.content; track p.id) {
+            <tr class="clickable" (click)="open(p)">
+              <td class="photo-col">
+                @if (p.photos[0]; as photo) {
+                  <img [src]="photo.url" alt="" loading="lazy" width="40" height="40" />
+                } @else {
+                  <span class="no-photo"><app-icon name="image" [size]="16" /></span>
+                }
+              </td>
+              <td>
+                <a
+                  class="row-link"
+                  [routerLink]="['/products', p.id]"
+                  (click)="$event.stopPropagation()"
+                  >{{ p.name }}</a
+                >
+                <span class="sub">
+                  {{ p.brand }}
+                  @if (p.reference) {
+                    · Réf. {{ p.reference }}
+                  }
+                </span>
+              </td>
+              <td>{{ typeLabel[p.type] }}</td>
+              <td>{{ p.category?.name ?? '—' }}</td>
+              <td class="right num">{{ p.salePriceCents | money }}</td>
+              @if (auth.isAdmin()) {
+                <td class="right num">{{ p.purchasePriceTtcCents | money }}</td>
+                <td class="right num">{{ margin(p) ?? '—' }}</td>
+              }
+              <td>
+                <span [class]="p.active ? 'badge badge-ok' : 'badge badge-neutral'">{{
+                  p.active ? 'En vente' : 'Masqué'
+                }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="r.page"
+      [size]="pageSize"
+      [total]="r.totalElements"
+      [totalPages]="r.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>

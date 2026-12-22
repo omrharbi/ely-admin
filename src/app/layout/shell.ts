@@ -3,13 +3,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { NotificationService } from '../core/notifications/notification.service';
+import { ToastHost } from '../shared/ui/toast-host';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
 /** Logged-in frame: side menu + top bar + the page. Below 1024px the menu becomes a drawer. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, Sidebar, Topbar],
+  imports: [RouterOutlet, Sidebar, Topbar, ToastHost],
   template: `
     <app-sidebar class="sidebar" [class.open]="drawerOpen()" (navigate)="drawerOpen.set(false)" />
     @if (drawerOpen()) {
@@ -21,6 +22,7 @@ import { Topbar } from './topbar';
         <router-outlet />
       </main>
     </div>
+    <app-toast-host />
   `,
   styles: `
     :host {
