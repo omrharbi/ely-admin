@@ -6,7 +6,10 @@ const soon = () => import('./features/coming-soon/coming-soon.page').then((m) =>
 
 /** Menu entries not built yet: one placeholder route each (replaced step by step). */
 const placeholders: Routes = NAV.flatMap((s) => s.items)
-  .filter((i) => !['/', '/products', '/categories'].includes(i.path))
+  .filter(
+    (i) =>
+      !['/', '/products', '/categories', '/stock', '/movements', '/locations'].includes(i.path),
+  )
   .map((i) => ({
     path: i.path.slice(1),
     title: `${i.label} · ELY`,
@@ -63,6 +66,26 @@ export const routes: Routes = [
         canActivate: [adminGuard],
         loadComponent: () =>
           import('./features/catalog/categories.page').then((m) => m.CategoriesPage),
+      },
+      {
+        path: 'stock',
+        title: 'Stock · ELY',
+        data: { heading: 'Stock' },
+        loadComponent: () =>
+          import('./features/stock/stock-list.page').then((m) => m.StockListPage),
+      },
+      {
+        path: 'movements',
+        title: 'Mouvements · ELY',
+        data: { heading: 'Mouvements' },
+        loadComponent: () => import('./features/stock/movements.page').then((m) => m.MovementsPage),
+      },
+      {
+        path: 'locations',
+        title: 'Garages · ELY',
+        data: { heading: 'Garages' },
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/stock/locations.page').then((m) => m.LocationsPage),
       },
       ...placeholders,
     ],

@@ -1,0 +1,189 @@
+:host {
+  display: grid;
+  gap: 14px;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+
+  div {
+    display: grid;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  strong {
+    font: 800 24px/1.2 var(--font-display);
+  }
+
+  .main {
+    border-color: var(--brand);
+    box-shadow: inset 0 0 0 1px var(--brand);
+  }
+}
+
+.block {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+
+  h3 {
+    font-size: 15px;
+  }
+}
+
+.block-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.table-wrap {
+  overflow-x: auto;
+
+  td,
+  th {
+    white-space: nowrap;
+  }
+}
+
+.actions {
+  justify-self: start;
+  flex-wrap: wrap;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+
+  .btn {
+    justify-self: start;
+  }
+}
+
+.explain {
+  margin: 0;
+  color: var(--muted);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.input-like {
+  width: 100%;
+  height: 40px;
+}
+
+.qty {
+  max-width: 160px;
+}
+
+.error {
+  color: var(--red);
+  font-size: 12px;
+}
+
+.hint,
+.muted {
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 12px;
+}
+
+.diff {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+
+  &.up {
+    background: var(--green-bg);
+    color: var(--green);
+  }
+
+  &.down {
+    background: var(--red-bg);
+    color: var(--red);
+  }
+}
+
+.link {
+  color: var(--focus);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.moves {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  li:last-child {
+    border-bottom: 0;
+  }
+
+  .qty {
+    min-width: 44px;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .in {
+    color: var(--green);
+  }
+
+  .out {
+    color: var(--red);
+  }
+
+  .what {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .when {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+.totals-skeleton {
+  height: 72px;
+}
+
+.block-skeleton {
+  height: 260px;
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

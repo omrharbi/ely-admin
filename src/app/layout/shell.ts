@@ -27,7 +27,7 @@ import { Topbar } from './topbar';
   styles: `
     :host {
       display: grid;
-      grid-template-columns: var(--sidebar-width) 1fr;
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
       min-height: 100vh;
     }
     .sidebar {
@@ -54,7 +54,7 @@ import { Topbar } from './topbar';
     }
     @media (max-width: 1024px) {
       :host {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
       .sidebar {
         position: fixed;

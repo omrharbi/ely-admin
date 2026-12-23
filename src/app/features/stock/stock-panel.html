@@ -1,0 +1,323 @@
+@if (loadError(); as e) {
+  <p class="alert alert-danger" role="alert">{{ e }}</p>
+} @else if (!stock()) {
+  <span class="skeleton totals-skeleton"></span>
+  <span class="skeleton block-skeleton"></span>
+} @else {
+  @let s = stock()!;
+  <div class="totals">
+    <div>
+      <span>En stock</span><strong class="num">{{ s.quantityOnHand }}</strong>
+    </div>
+    <div>
+      <span>Réservé</span><strong class="num">{{ s.quantityReserved }}</strong>
+    </div>
+    <div class="main">
+      <span>Disponible</span><strong class="num">{{ s.available }}</strong>
+    </div>
+  </div>
+
+  <section class="card block">
+    <h3>Par garage</h3>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Garage</th>
+            <th class="right">En stock</th>
+            <th class="right">Réservé</th>
+            <th class="right">Dispo.</th>
+            <th class="right">Seuil</th>
+            <th>État</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of s.locations; track l.locationId) {
+            <tr>
+              <td>
+                <strong>{{ l.locationName }}</strong>
+              </td>
+              <td class="right num">{{ l.quantityOnHand }}</td>
+              <td class="right num">{{ l.quantityReserved }}</td>
+              <td class="right num">
+                <strong>{{ l.available }}</strong>
+              </td>
+              <td class="right num">{{ l.lowStockThreshold }}</td>
+              <td>
+                <span [class]="'badge badge-' + statusLabel[l.status].tone">{{
+                  statusLabel[l.status].label
+                }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card block">
+    <div class="segmented actions" role="group" aria-label="Action">
+      <button
+        type="button"
+        [attr.aria-pressed]="current() === 'entry'"
+        (click)="setAction('entry')"
+      >
+        Entrée
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="current() === 'count'"
+        (click)="setAction('count')"
+      >
+        Inventaire
+      </button>
+      @if (canTransfer()) {
+        <button
+          type="button"
+          [attr.aria-pressed]="current() === 'transfer'"
+          (click)="setAction('transfer')"
+        >
+          Transfert
+        </button>
+      }
+      <button
+        type="button"
+        [attr.aria-pressed]="current() === 'threshold'"
+        (click)="setAction('threshold')"
+      >
+        Seuil
+      </button>
+    </div>
+
+    @switch (current()) {
+      @case ('entry') {
+        <form class="form" [formGroup]="entryForm" (ngSubmit)="submit()" novalidate>
+          <p class="explain">
+            Marchandise reçue (livraison fournisseur, retour…) : elle s'ajoute au stock du garage.
+          </p>
+          <div class="row">
+            <div class="field">
+              <label for="e-loc">Garage</label>
+              <select id="e-loc" class="select input-like" formControlName="locationId">
+                @for (l of locations(); track l.id) {
+                  <option [value]="l.id">{{ l.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="e-qty">Quantité reçue *</label>
+              <input
+                id="e-qty"
+                class="input num"
+                type="number"
+                min="1"
+                formControlName="quantity"
+                [class.invalid]="
+                  entryForm.controls.quantity.invalid && entryForm.controls.quantity.touched
+                "
+              />
+            </div>
+          </div>
+          @if (entryForm.controls.quantity.invalid && entryForm.controls.quantity.touched) {
+            <span class="error">Entre 1 et 10 000.</span>
+          }
+          <div class="field">
+            <label for="e-note">Note</label>
+            <input
+              id="e-note"
+              class="input"
+              formControlName="note"
+              placeholder="ex. Facture Atlas Pneus n° 1842"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : "Enregistrer l'entrée" }}
+          </button>
+        </form>
+      }
+      @case ('count') {
+        <form class="form" [formGroup]="countForm" (ngSubmit)="submit()" novalidate>
+          <p class="explain">
+            Saisissez la quantité réellement comptée en rayon : le stock est corrigé et l'écart est
+            tracé.
+          </p>
+          <div class="row">
+            <div class="field">
+              <label for="c-loc">Garage</label>
+              <select
+                id="c-loc"
+                class="select input-like"
+                formControlName="locationId"
+                (change)="onCountLocation()"
+              >
+                @for (l of locations(); track l.id) {
+                  <option [value]="l.id">{{ l.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="c-qty">Quantité comptée *</label>
+              <input
+                id="c-qty"
+                class="input num"
+                type="number"
+                min="0"
+                formControlName="countedQuantity"
+                [class.invalid]="
+                  countForm.controls.countedQuantity.invalid &&
+                  countForm.controls.countedQuantity.touched
+                "
+              />
+            </div>
+          </div>
+          @if (countDiff(); as d) {
+            <p class="diff" [class.down]="d.diff < 0" [class.up]="d.diff > 0">
+              En stock actuellement : {{ d.onHand }} · écart
+              <strong class="num">{{ signed(d.diff) }}</strong>
+            </p>
+          }
+          <div class="field">
+            <label for="c-note">Raison *</label>
+            <input
+              id="c-note"
+              class="input"
+              formControlName="note"
+              placeholder="ex. Inventaire de fin de mois, pneu abîmé…"
+              [class.invalid]="countForm.controls.note.invalid && countForm.controls.note.touched"
+            />
+            @if (countForm.controls.note.invalid && countForm.controls.note.touched) {
+              <span class="error">Indiquez la raison de la correction.</span>
+            }
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : "Enregistrer l'inventaire" }}
+          </button>
+        </form>
+      }
+      @case ('transfer') {
+        <form class="form" [formGroup]="transferForm" (ngSubmit)="submit()" novalidate>
+          <p class="explain">Déplacez du stock d'un garage à un autre.</p>
+          <div class="row">
+            <div class="field">
+              <label for="t-from">De</label>
+              <select id="t-from" class="select input-like" formControlName="fromLocationId">
+                @for (l of locations(); track l.id) {
+                  <option [value]="l.id">{{ l.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="t-to">Vers</label>
+              <select id="t-to" class="select input-like" formControlName="toLocationId">
+                @for (l of locations(); track l.id) {
+                  <option [value]="l.id">{{ l.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="t-qty">Quantité *</label>
+            <input
+              id="t-qty"
+              class="input num qty"
+              type="number"
+              min="1"
+              formControlName="quantity"
+              [class.invalid]="
+                transferForm.controls.quantity.invalid && transferForm.controls.quantity.touched
+              "
+            />
+            @if (transferAvailable() !== null) {
+              <span class="hint"
+                >{{ transferAvailable() }} disponible{{ transferAvailable()! > 1 ? 's' : '' }} dans
+                le garage de départ.</span
+              >
+            }
+          </div>
+          <div class="field">
+            <label for="t-note">Note</label>
+            <input id="t-note" class="input" formControlName="note" placeholder="Optionnelle" />
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Transfert…' : 'Transférer' }}
+          </button>
+        </form>
+      }
+      @case ('threshold') {
+        <form class="form" [formGroup]="thresholdForm" (ngSubmit)="submit()" novalidate>
+          <p class="explain">
+            Sous ce seuil, l'article passe en « Stock faible » et une alerte est envoyée.
+          </p>
+          <div class="row">
+            <div class="field">
+              <label for="s-loc">Garage</label>
+              <select
+                id="s-loc"
+                class="select input-like"
+                formControlName="locationId"
+                (change)="onThresholdLocation()"
+              >
+                @for (l of locations(); track l.id) {
+                  <option [value]="l.id">{{ l.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="s-qty">Seuil d'alerte *</label>
+              <input
+                id="s-qty"
+                class="input num"
+                type="number"
+                min="0"
+                formControlName="lowStockThreshold"
+                [class.invalid]="
+                  thresholdForm.controls.lowStockThreshold.invalid &&
+                  thresholdForm.controls.lowStockThreshold.touched
+                "
+              />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer le seuil' }}
+          </button>
+        </form>
+      }
+    }
+
+    @if (error(); as e) {
+      <p class="alert alert-danger" role="alert">{{ e }}</p>
+    }
+  </section>
+
+  <section class="card block">
+    <div class="block-head">
+      <h3>Derniers mouvements</h3>
+      <a
+        class="link"
+        routerLink="/movements"
+        [queryParams]="{ productId: s.productId, q: s.productName }"
+        >Voir le journal →</a
+      >
+    </div>
+    @if (movements().length === 0) {
+      <p class="muted">Aucun mouvement pour cet article.</p>
+    } @else {
+      <ul class="moves">
+        @for (m of movements(); track m.id) {
+          <li>
+            <span class="qty num" [class.in]="m.quantity > 0" [class.out]="m.quantity < 0">{{
+              signed(m.quantity)
+            }}</span>
+            <span class="what">
+              <strong>{{ movementLabel[m.movementType] }}</strong> · {{ m.locationName }}
+              @if (m.note) {
+                <span class="muted"> · {{ m.note }}</span>
+              }
+            </span>
+            <span class="when muted">{{ m.createdAt | relativeTime }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

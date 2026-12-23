@@ -1,0 +1,123 @@
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.list {
+  padding: 16px 18px 10px;
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+
+  .input {
+    width: 150px;
+    height: 36px;
+  }
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.in {
+  color: var(--green);
+}
+
+.out {
+  color: var(--red);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  transition: opacity 120ms ease-out;
+
+  &.dim {
+    opacity: 0.55;
+  }
+
+  td,
+  th {
+    white-space: nowrap;
+  }
+}
+
+.qty {
+  font-weight: 700;
+}
+
+.note {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+
+.type {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+
+  &[data-type='ENTRY'],
+  &[data-type='RETURN'],
+  &[data-type='TRANSFER_IN'] {
+    background: var(--green-bg);
+    color: var(--green);
+  }
+
+  &[data-type='SALE'],
+  &[data-type='TRANSFER_OUT'] {
+    background: var(--red-bg);
+    color: var(--red);
+  }
+
+  &[data-type='ADJUSTMENT'] {
+    background: var(--amber-bg);
+    color: var(--amber);
+  }
+}
+
+.sub {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.row-skeleton {
+  height: 44px;
+  margin-bottom: 8px;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 40px 16px;
+  text-align: center;
+
+  p {
+    margin: 0 0 6px;
+  }
+}

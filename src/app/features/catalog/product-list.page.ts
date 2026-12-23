@@ -8,7 +8,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, Subject, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  EMPTY,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Page } from '../../core/http/page';
@@ -72,18 +80,21 @@ export class ProductListPage {
           this.loading.set(true);
           this.error.set(null);
         }),
-        switchMap(() => this.api.list(this.filter())),
+        // Errors stay inside: a failed call must not stop the next filter change from loading.
+        switchMap(() =>
+          this.api.list(this.filter()).pipe(
+            catchError((err) => {
+              this.error.set(errorMessage(err));
+              this.loading.set(false);
+              return EMPTY;
+            }),
+          ),
+        ),
         takeUntilDestroyed(destroyRef),
       )
-      .subscribe({
-        next: (page) => {
-          this.result.set(page);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.error.set(errorMessage(err));
-          this.loading.set(false);
-        },
+      .subscribe((page) => {
+        this.result.set(page);
+        this.loading.set(false);
       });
 
     this.search$

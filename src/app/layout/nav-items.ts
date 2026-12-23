@@ -30,6 +30,7 @@ export const NAV: NavSection[] = [
       { label: 'Catégories', path: '/categories', icon: 'tag', adminOnly: true },
       { label: 'Stock', path: '/stock', icon: 'boxes' },
       { label: 'Mouvements', path: '/movements', icon: 'arrows' },
+      { label: 'Garages', path: '/locations', icon: 'home', adminOnly: true },
       { label: 'Fournisseurs', path: '/suppliers', icon: 'truck', adminOnly: true },
     ],
   },

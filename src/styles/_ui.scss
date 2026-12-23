@@ -206,6 +206,9 @@
 }
 
 .table {
+  // Containing block for .sr-only headers: otherwise they escape a scrolling .table-wrap
+  // and widen the whole page on mobile.
+  position: relative;
   width: 100%;
   border-collapse: collapse;
 

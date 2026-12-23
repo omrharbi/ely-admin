@@ -1,0 +1,189 @@
+<a class="back" routerLink="/stock">← Stock</a>
+<header class="page-header">
+  <div>
+    <h1>Garages</h1>
+    <p class="subtitle">
+      Les lieux où vous gardez du stock. Le garage par défaut sert pour les commandes du site.
+    </p>
+  </div>
+</header>
+
+<section class="card section">
+  <h2>Nouveau garage</h2>
+  <form class="add" [formGroup]="addForm" (ngSubmit)="add()" novalidate>
+    <div class="field">
+      <label for="l-name">Nom *</label>
+      <input
+        id="l-name"
+        class="input"
+        formControlName="name"
+        placeholder="ex. Oujda centre"
+        [class.invalid]="addForm.controls.name.invalid && addForm.controls.name.touched"
+      />
+      @if (addForm.controls.name.invalid && addForm.controls.name.touched) {
+        <span class="error">Saisissez un nom.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="l-city">Ville</label>
+      <input id="l-city" class="input" formControlName="city" placeholder="ex. Oujda" />
+    </div>
+    <div class="field grow">
+      <label for="l-address">Adresse</label>
+      <input id="l-address" class="input" formControlName="address" placeholder="Optionnelle" />
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="adding()">
+      <app-icon name="plus" /> {{ adding() ? 'Ajout…' : 'Ajouter' }}
+    </button>
+  </form>
+  @if (addError(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  }
+</section>
+
+<section class="card section">
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading()) {
+    @for (i of [1, 2]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Garage</th>
+            <th>Ville / adresse</th>
+            <th class="right">Articles</th>
+            <th class="right">Unités</th>
+            <th>Statut</th>
+            <th class="right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of locations(); track l.id) {
+            @if (editingId() === l.id) {
+              <tr [formGroup]="editForm">
+                <td>
+                  <input
+                    class="input"
+                    formControlName="name"
+                    aria-label="Nom"
+                    [class.invalid]="editForm.controls.name.invalid"
+                  />
+                </td>
+                <td class="pair">
+                  <input
+                    class="input"
+                    formControlName="city"
+                    aria-label="Ville"
+                    placeholder="Ville"
+                  />
+                  <input
+                    class="input"
+                    formControlName="address"
+                    aria-label="Adresse"
+                    placeholder="Adresse"
+                  />
+                </td>
+                <td class="right num">{{ l.productCount }}</td>
+                <td class="right num">{{ count(l.unitsOnHand) }}</td>
+                <td></td>
+                <td class="right actions">
+                  <button type="button" class="btn btn-secondary" (click)="editingId.set(null)">
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="busyId() === l.id"
+                    (click)="saveEdit(l)"
+                  >
+                    Enregistrer
+                  </button>
+                </td>
+              </tr>
+              @if (editError(); as e) {
+                <tr>
+                  <td colspan="6">
+                    <span class="error">{{ e }}</span>
+                  </td>
+                </tr>
+              }
+            } @else {
+              <tr [class.off]="!l.active">
+                <td>
+                  <strong>{{ l.name }}</strong>
+                </td>
+                <td class="muted">{{ place(l) }}</td>
+                <td class="right num">{{ l.productCount }}</td>
+                <td class="right num">{{ count(l.unitsOnHand) }}</td>
+                <td>
+                  @if (l.isDefault) {
+                    <span class="badge badge-info">Par défaut</span>
+                  } @else if (l.active) {
+                    <span class="badge badge-ok">Actif</span>
+                  } @else {
+                    <span class="badge badge-neutral">Désactivé</span>
+                  }
+                </td>
+                <td class="right actions">
+                  @if (l.active && !l.isDefault) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost"
+                      [disabled]="busyId() === l.id"
+                      (click)="makeDefault(l)"
+                    >
+                      Par défaut
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon"
+                    (click)="startEdit(l)"
+                    [attr.aria-label]="'Modifier ' + l.name"
+                    title="Modifier"
+                  >
+                    <app-icon name="edit" [size]="16" />
+                  </button>
+                  @if (l.active) {
+                    @if (!l.isDefault) {
+                      <button
+                        type="button"
+                        class="btn btn-ghost"
+                        [disabled]="busyId() === l.id"
+                        (click)="toDisable.set(l)"
+                      >
+                        Désactiver
+                      </button>
+                    }
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-ghost"
+                      [disabled]="busyId() === l.id"
+                      (click)="setActive(l, true)"
+                    >
+                      Réactiver
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<app-confirm-dialog
+  [open]="toDisable() !== null"
+  [heading]="'Désactiver « ' + (toDisable()?.name ?? '') + ' » ?'"
+  message="Il n'apparaîtra plus dans les ventes ni le stock. Son stock doit être à 0 (transférez-le avant). Vous pourrez le réactiver."
+  confirmLabel="Désactiver le garage"
+  (confirm)="setActive(toDisable()!, false)"
+  (cancel)="toDisable.set(null)"
+/>

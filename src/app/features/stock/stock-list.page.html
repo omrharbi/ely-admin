@@ -1,0 +1,152 @@
+<header class="page-header">
+  <div>
+    <h1>Stock</h1>
+    <p class="subtitle">
+      Quantités par article et par garage. Cliquez une ligne pour une entrée, un inventaire ou un
+      transfert.
+    </p>
+  </div>
+  <div class="header-actions">
+    @if (auth.isAdmin()) {
+      <a class="btn btn-secondary" routerLink="/locations"><app-icon name="boxes" /> Garages</a>
+    }
+    <a class="btn btn-secondary" routerLink="/movements"><app-icon name="arrows" /> Journal</a>
+  </div>
+</header>
+
+<section class="card list">
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Rechercher</span>
+      <input
+        class="input"
+        type="search"
+        placeholder="Article, marque ou référence…"
+        [value]="filter().q ?? ''"
+        (input)="onSearch($event)"
+      />
+    </label>
+    @if (locations().length > 1) {
+      <label>
+        <span class="sr-only">Garage</span>
+        <select class="select" (change)="onLocation($event)">
+          <option value="" [selected]="!filter().locationId">Tous les garages</option>
+          @for (l of locations(); track l.id) {
+            <option [value]="l.id" [selected]="filter().locationId === l.id">{{ l.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    <button
+      type="button"
+      class="btn btn-secondary toggle"
+      [attr.aria-pressed]="!!filter().lowOnly"
+      (click)="toggleLow()"
+    >
+      Sous le seuil seulement
+    </button>
+    @if (hasFilter()) {
+      <button type="button" class="btn btn-ghost" (click)="clear()">Effacer les filtres</button>
+    }
+  </div>
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading() && !result()) {
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (result()?.content?.length === 0) {
+    <div class="empty">
+      @if (filter().lowOnly && !filter().q) {
+        <p><strong>Aucun article sous son seuil d'alerte.</strong></p>
+        <p class="muted">Tout est bien approvisionné.</p>
+      } @else if (hasFilter()) {
+        <p><strong>Aucun résultat pour ces filtres.</strong></p>
+        <button type="button" class="btn btn-secondary" (click)="clear()">
+          Effacer les filtres
+        </button>
+      } @else {
+        <p><strong>Aucun article en stock pour le moment.</strong></p>
+        <a class="btn btn-primary" routerLink="/products/new">Créer un article</a>
+      }
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-wrap" [class.dim]="loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Article</th>
+            <th>Garage</th>
+            <th class="right">En stock</th>
+            <th class="right">Réservé</th>
+            <th class="right">Disponible</th>
+            <th class="right">Seuil</th>
+            <th>État</th>
+            <th class="right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of r.content; track s.productId + s.locationId) {
+            <tr class="clickable" (click)="open(s)">
+              <td>
+                <strong>{{ s.productName }}</strong>
+                <span class="sub"
+                  >{{ s.brand }}
+                  @if (!s.productActive) {
+                    · masqué
+                  }
+                </span>
+              </td>
+              <td>{{ s.locationName }}</td>
+              <td class="right num">{{ s.quantityOnHand }}</td>
+              <td class="right num">{{ s.quantityReserved || '—' }}</td>
+              <td class="right num">
+                <strong>{{ s.available }}</strong>
+              </td>
+              <td class="right num muted">{{ s.lowStockThreshold }}</td>
+              <td>
+                <span [class]="'badge badge-' + statusLabel[s.status].tone">{{
+                  statusLabel[s.status].label
+                }}</span>
+              </td>
+              <td class="right">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="$event.stopPropagation(); open(s, 'entry')"
+                >
+                  + Entrée
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="r.page"
+      [size]="pageSize"
+      [total]="r.totalElements"
+      [totalPages]="r.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>
+
+<app-drawer
+  [open]="selected() !== null"
+  [heading]="selected()?.row?.productName ?? ''"
+  [subheading]="selected()?.row?.brand ?? ''"
+  (closed)="selected.set(null)"
+>
+  @if (selected(); as sel) {
+    <app-stock-panel
+      [productId]="sel.row.productId"
+      [locationId]="sel.row.locationId"
+      [locations]="locations()"
+      [action]="sel.action"
+      (changed)="refresh()"
+    />
+  }
+</app-drawer>

@@ -1,0 +1,153 @@
+<a class="back" routerLink="/stock">← Stock</a>
+<header class="page-header">
+  <div>
+    <h1>Journal des mouvements</h1>
+    <p class="subtitle">
+      Toutes les entrées, ventes, retours, inventaires et transferts, avec qui les a faits.
+    </p>
+  </div>
+</header>
+
+<section class="card list">
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Rechercher un article</span>
+      <input
+        class="input"
+        type="search"
+        placeholder="Article ou référence…"
+        [value]="filter().q ?? ''"
+        (input)="onSearch($event)"
+      />
+    </label>
+    <label>
+      <span class="sr-only">Type</span>
+      <select class="select" (change)="onSelect('type', $event)">
+        <option value="" [selected]="!filter().type">Tous les types</option>
+        @for (t of types; track t.value) {
+          <option [value]="t.value" [selected]="filter().type === t.value">{{ t.label }}</option>
+        }
+      </select>
+    </label>
+    @if (locations().length > 1) {
+      <label>
+        <span class="sr-only">Garage</span>
+        <select class="select" (change)="onSelect('locationId', $event)">
+          <option value="" [selected]="!filter().locationId">Tous les garages</option>
+          @for (l of locations(); track l.id) {
+            <option [value]="l.id" [selected]="filter().locationId === l.id">{{ l.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label class="date">
+      <span>Du</span>
+      <input
+        class="input"
+        type="date"
+        [value]="filter().from ?? ''"
+        (change)="onSelect('from', $event)"
+      />
+    </label>
+    <label class="date">
+      <span>au</span>
+      <input
+        class="input"
+        type="date"
+        [value]="filter().to ?? ''"
+        (change)="onSelect('to', $event)"
+      />
+    </label>
+    @if (hasFilter()) {
+      <button type="button" class="btn btn-ghost" (click)="clear()">Effacer les filtres</button>
+    }
+  </div>
+
+  @if (result(); as r) {
+    <div class="summary">
+      <span
+        ><strong class="num">{{ count(r.totalMovements) }}</strong> mouvement{{
+          r.totalMovements > 1 ? 's' : ''
+        }}</span
+      >
+      <span class="in"
+        ><strong class="num">+{{ count(r.unitsIn) }}</strong> unités entrées</span
+      >
+      <span class="out"
+        ><strong class="num">−{{ count(r.unitsOut) }}</strong> unités sorties</span
+      >
+    </div>
+  }
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading() && !result()) {
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (result()?.movements?.content?.length === 0) {
+    <div class="empty">
+      <p>
+        <strong>{{
+          hasFilter()
+            ? 'Aucun mouvement pour ces filtres.'
+            : 'Aucun mouvement de stock pour le moment.'
+        }}</strong>
+      </p>
+      @if (hasFilter()) {
+        <button type="button" class="btn btn-secondary" (click)="clear()">
+          Effacer les filtres
+        </button>
+      }
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-wrap" [class.dim]="loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Article</th>
+            <th>Garage</th>
+            <th class="right">Quantité</th>
+            <th class="right">Stock après</th>
+            <th>Note</th>
+            <th>Par</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of r.movements.content; track m.id) {
+            <tr>
+              <td class="muted num">{{ date(m.createdAt) }}</td>
+              <td>
+                <span class="type" [attr.data-type]="m.movementType">{{
+                  label[m.movementType]
+                }}</span>
+              </td>
+              <td>
+                <strong>{{ m.productName }}</strong>
+                @if (m.productReference) {
+                  <span class="sub">Réf. {{ m.productReference }}</span>
+                }
+              </td>
+              <td>{{ m.locationName }}</td>
+              <td class="right num qty" [class.in]="m.quantity > 0" [class.out]="m.quantity < 0">
+                {{ signed(m.quantity) }}
+              </td>
+              <td class="right num">{{ m.balanceAfter ?? '—' }}</td>
+              <td class="note">{{ m.note || '—' }}</td>
+              <td>{{ m.createdByName ?? (m.orderId ? 'Commande du site' : '—') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="r.movements.page"
+      [size]="pageSize"
+      [total]="r.movements.totalElements"
+      [totalPages]="r.movements.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>
