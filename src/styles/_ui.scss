@@ -113,6 +113,12 @@
   &.invalid {
     border-color: var(--red);
   }
+
+  &:disabled {
+    background: var(--surface-2);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
 }
 
 .card {

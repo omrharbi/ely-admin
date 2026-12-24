@@ -1,0 +1,195 @@
+<header class="page-header">
+  <div>
+    <h1>Fournisseurs</h1>
+    <p class="subtitle">
+      À choisir sur la fiche de chaque article ; les statistiques montrent ce que chacun vous
+      rapporte.
+    </p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="open('new')">
+    <app-icon name="plus" /> Nouveau fournisseur
+  </button>
+</header>
+
+<section class="card list">
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Rechercher</span>
+      <input
+        class="input"
+        type="search"
+        placeholder="Nom, ville, téléphone…"
+        [value]="filter().q ?? ''"
+        (input)="onSearch($event)"
+      />
+    </label>
+    <label>
+      <span class="sr-only">Statut</span>
+      <select class="select" (change)="onActive($event)">
+        <option value="" [selected]="filter().active == null">Tous</option>
+        <option value="true" [selected]="filter().active === true">Actifs</option>
+        <option value="false" [selected]="filter().active === false">Désactivés</option>
+      </select>
+    </label>
+  </div>
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading() && !result()) {
+    @for (i of [1, 2, 3]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (result()?.content?.length === 0) {
+    <div class="empty">
+      <p>
+        <strong>{{
+          filter().q || filter().active != null
+            ? 'Aucun fournisseur trouvé.'
+            : 'Aucun fournisseur pour le moment.'
+        }}</strong>
+      </p>
+      <button type="button" class="btn btn-primary" (click)="open('new')">
+        Ajouter un fournisseur
+      </button>
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-wrap" [class.dim]="loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Fournisseur</th>
+            <th>Téléphone</th>
+            <th>Ville</th>
+            <th>ICE</th>
+            <th>Statut</th>
+            <th class="right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of r.content; track s.id) {
+            <tr class="clickable" [class.off]="!s.active" (click)="open(s)">
+              <td>
+                <strong>{{ s.name }}</strong>
+                @if (s.email) {
+                  <span class="sub">{{ s.email }}</span>
+                }
+              </td>
+              <td class="num">{{ s.phone ?? '—' }}</td>
+              <td>{{ s.city ?? '—' }}</td>
+              <td class="num muted">{{ s.iceNumber ?? '—' }}</td>
+              <td>
+                <span [class]="s.active ? 'badge badge-ok' : 'badge badge-neutral'">{{
+                  s.active ? 'Actif' : 'Désactivé'
+                }}</span>
+              </td>
+              <td class="right">
+                <a
+                  class="btn btn-ghost btn-sm"
+                  routerLink="/products"
+                  [queryParams]="{ q: s.name }"
+                  (click)="$event.stopPropagation()"
+                  >Articles</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="r.page"
+      [size]="pageSize"
+      [total]="r.totalElements"
+      [totalPages]="r.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>
+
+<app-drawer
+  [open]="editing() !== null"
+  [heading]="editing() === 'new' ? 'Nouveau fournisseur' : 'Modifier le fournisseur'"
+  (closed)="editing.set(null)"
+>
+  <form class="drawer-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="field">
+      <label for="s-name">Nom *</label>
+      <input
+        id="s-name"
+        class="input"
+        formControlName="name"
+        placeholder="ex. Atlas Pneus"
+        [class.invalid]="bad('name')"
+      />
+      @if (bad('name')) {
+        <span class="error">Saisissez le nom.</span>
+      }
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="s-phone">Téléphone</label>
+        <input
+          id="s-phone"
+          class="input"
+          type="tel"
+          formControlName="phone"
+          placeholder="ex. 0522 12 34 56"
+        />
+      </div>
+      <div class="field">
+        <label for="s-email">E-mail</label>
+        <input
+          id="s-email"
+          class="input"
+          type="email"
+          formControlName="email"
+          [class.invalid]="bad('email')"
+        />
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="s-city">Ville</label>
+        <input id="s-city" class="input" formControlName="city" />
+      </div>
+      <div class="field">
+        <label for="s-ice">ICE</label>
+        <input
+          id="s-ice"
+          class="input num"
+          inputmode="numeric"
+          maxlength="15"
+          formControlName="iceNumber"
+          placeholder="15 chiffres"
+          [class.invalid]="bad('iceNumber')"
+        />
+        @if (bad('iceNumber')) {
+          <span class="error">15 chiffres.</span>
+        }
+      </div>
+    </div>
+    <div class="field">
+      <label for="s-address">Adresse</label>
+      <input id="s-address" class="input" formControlName="address" />
+    </div>
+    <div class="field">
+      <label for="s-note">Note</label>
+      <textarea
+        id="s-note"
+        class="input textarea"
+        formControlName="note"
+        placeholder="ex. Délai de livraison 3 jours, remise 5 % au-delà de 20 pneus"
+      ></textarea>
+    </div>
+    <label class="check"
+      ><input type="checkbox" formControlName="active" /> Actif (proposé sur les fiches
+      articles)</label
+    >
+    @if (saveError(); as e) {
+      <p class="alert alert-danger" role="alert">{{ e }}</p>
+    }
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+    </button>
+  </form>
+</app-drawer>

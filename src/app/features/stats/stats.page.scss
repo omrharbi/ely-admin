@@ -1,0 +1,160 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.segmented {
+  flex-wrap: wrap;
+
+  &.small button {
+    height: 26px;
+    font-size: 12px;
+  }
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+
+  .input {
+    width: 150px;
+    height: 36px;
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.kpi {
+  display: grid;
+  gap: 2px;
+  padding: 16px;
+
+  span,
+  em {
+    color: var(--muted);
+    font-size: 12px;
+    font-style: normal;
+  }
+
+  strong {
+    font: 800 24px/1.2 var(--font-display);
+  }
+
+  small {
+    color: var(--muted);
+    font: 600 12px var(--font-body);
+  }
+}
+
+.alert-warn {
+  margin: 0 0 16px;
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.dim {
+  opacity: 0.55;
+  transition: opacity 120ms ease-out;
+}
+
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 18px;
+
+  h2 {
+    font-size: 16px;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rankings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  .block {
+    margin: 0;
+    align-content: start;
+  }
+}
+
+.compact td {
+  height: 38px;
+}
+
+.name {
+  position: relative;
+  max-width: 260px;
+
+  span {
+    position: relative;
+    z-index: 1;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.meter {
+  position: absolute;
+  bottom: 4px;
+  left: 10px;
+  height: 3px;
+  max-width: calc(100% - 20px);
+  border-radius: 2px;
+  background: var(--brand);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.card-skeleton {
+  height: 90px;
+}
+
+@media (max-width: 1200px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rankings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}

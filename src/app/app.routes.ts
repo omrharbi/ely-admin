@@ -1,24 +1,5 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
-import { NAV } from './layout/nav-items';
-
-const soon = () => import('./features/coming-soon/coming-soon.page').then((m) => m.ComingSoonPage);
-
-/** Menu entries not built yet: one placeholder route each (replaced step by step). */
-const placeholders: Routes = NAV.flatMap((s) => s.items)
-  .filter(
-    (i) =>
-      !['/', '/products', '/categories', '/stock', '/movements', '/locations', '/orders'].includes(
-        i.path,
-      ),
-  )
-  .map((i) => ({
-    path: i.path.slice(1),
-    title: `${i.label} · ELY`,
-    data: { heading: i.label },
-    canActivate: i.adminOnly ? [adminGuard] : [],
-    loadComponent: soon,
-  }));
 
 export const routes: Routes = [
   {
@@ -129,7 +110,36 @@ export const routes: Routes = [
         data: { heading: 'Crédit clients' },
         loadComponent: () => import('./features/customers/credit.page').then((m) => m.CreditPage),
       },
-      ...placeholders,
+      {
+        path: 'suppliers',
+        title: 'Fournisseurs · ELY',
+        data: { heading: 'Fournisseurs' },
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/suppliers/suppliers.page').then((m) => m.SuppliersPage),
+      },
+      {
+        path: 'users',
+        title: 'Utilisateurs · ELY',
+        data: { heading: 'Utilisateurs' },
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/users/users.page').then((m) => m.UsersPage),
+      },
+      {
+        path: 'settings',
+        title: 'Paramètres · ELY',
+        data: { heading: 'Paramètres' },
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/settings/settings.page').then((m) => m.SettingsPage),
+      },
+      {
+        path: 'stats',
+        title: 'Statistiques · ELY',
+        data: { heading: 'Statistiques' },
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/stats/stats.page').then((m) => m.StatsPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

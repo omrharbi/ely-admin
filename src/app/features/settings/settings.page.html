@@ -1,0 +1,311 @@
+<header class="page-header">
+  <div>
+    <h1>Paramètres</h1>
+    <p class="subtitle">Ces informations apparaissent sur les factures et sur le site.</p>
+  </div>
+</header>
+
+@if (loadError(); as e) {
+  <p class="alert alert-danger" role="alert">{{ e }}</p>
+} @else if (!settings()) {
+  <span class="skeleton block-skeleton"></span>
+} @else {
+  <form class="sections" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <!-- Shop -->
+    <section class="card section">
+      <div class="intro">
+        <h2>Boutique</h2>
+        <p>Nom, contact et horaires affichés sur le site et les factures.</p>
+      </div>
+      <div class="fields">
+        <div class="field wide">
+          <label for="companyName">Nom de la société *</label>
+          <input
+            id="companyName"
+            class="input"
+            formControlName="companyName"
+            [class.invalid]="bad('companyName')"
+          />
+          @if (bad('companyName')) {
+            <span class="error">Saisissez le nom de la société.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="phone">Téléphone</label>
+          <input id="phone" class="input" type="tel" formControlName="phone" />
+        </div>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input
+            id="email"
+            class="input"
+            type="email"
+            formControlName="email"
+            [class.invalid]="bad('email')"
+          />
+        </div>
+        <div class="field wide">
+          <label for="address">Adresse</label>
+          <input id="address" class="input" formControlName="address" />
+        </div>
+        <div class="field">
+          <label for="city">Ville</label>
+          <input id="city" class="input" formControlName="city" />
+        </div>
+        <div class="field">
+          <label for="hours">Horaires</label>
+          <input
+            id="hours"
+            class="input"
+            formControlName="openingHours"
+            placeholder="ex. Lun–Sam 9h–19h"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Logo -->
+    <section class="card section">
+      <div class="intro">
+        <h2>Logo</h2>
+        <p>
+          En haut des factures PDF et du site. PNG ou JPEG de préférence (le PDF n'affiche pas le
+          WebP).
+        </p>
+      </div>
+      <div class="logo">
+        <div class="preview">
+          @if (settings()!.logoUrl; as url) {
+            <img [src]="url" alt="Logo actuel" />
+          } @else {
+            <app-icon name="image" [size]="28" />
+          }
+        </div>
+        <div class="logo-actions">
+          <label class="btn btn-secondary" [class.disabled]="logoBusy()">
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              (change)="onLogo($event)"
+              [disabled]="logoBusy()"
+            />
+            {{
+              logoBusy() ? 'Envoi…' : settings()!.logoUrl ? 'Changer le logo' : 'Ajouter un logo'
+            }}
+          </label>
+          @if (settings()!.logoUrl) {
+            <button
+              type="button"
+              class="btn btn-ghost"
+              [disabled]="logoBusy()"
+              (click)="confirmLogo.set(true)"
+            >
+              Supprimer
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Legal -->
+    <section class="card section">
+      <div class="intro">
+        <h2>Mentions légales</h2>
+        <p>Obligatoires sur une facture au Maroc.</p>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label for="ice">ICE</label>
+          <input
+            id="ice"
+            class="input num"
+            inputmode="numeric"
+            maxlength="15"
+            formControlName="iceNumber"
+            placeholder="15 chiffres"
+            [class.invalid]="bad('iceNumber')"
+          />
+          @if (bad('iceNumber')) {
+            <span class="error">L'ICE comporte 15 chiffres.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="rc">RC</label>
+          <input id="rc" class="input" formControlName="rcNumber" />
+        </div>
+        <div class="field">
+          <label for="if">IF (identifiant fiscal)</label>
+          <input id="if" class="input" formControlName="taxIdNumber" />
+        </div>
+        <div class="field">
+          <label for="patente">Patente</label>
+          <input id="patente" class="input" formControlName="patenteNumber" />
+        </div>
+        <label class="check wide">
+          <input type="checkbox" formControlName="vatEnabled" />
+          <span
+            ><strong>Assujetti à la TVA</strong> — décoché : « TVA non applicable » sur les
+            factures.</span
+          >
+        </label>
+      </div>
+    </section>
+
+    <!-- Bank -->
+    <section class="card section">
+      <div class="intro">
+        <h2>Banque</h2>
+        <p>Affichée aux clients qui paient par virement et sur les factures.</p>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label for="bankName">Banque</label>
+          <input
+            id="bankName"
+            class="input"
+            formControlName="bankName"
+            placeholder="ex. Attijariwafa Bank"
+          />
+        </div>
+        <div class="field">
+          <label for="rib">RIB</label>
+          <input
+            id="rib"
+            class="input num"
+            inputmode="numeric"
+            formControlName="bankRib"
+            placeholder="24 chiffres"
+            [class.invalid]="bad('bankRib')"
+          />
+          @if (bad('bankRib')) {
+            <span class="error">Un RIB marocain comporte 24 chiffres.</span>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Site -->
+    <section class="card section">
+      <div class="intro">
+        <h2>Site : paiements et livraison</h2>
+        <p>Ce que le client peut choisir en passant commande.</p>
+      </div>
+      <div class="fields">
+        <div class="wide toggles">
+          <label class="check"
+            ><input type="checkbox" formControlName="codEnabled" /> Paiement à la livraison</label
+          >
+          <label class="check"
+            ><input type="checkbox" formControlName="transferEnabled" /> Virement bancaire (reçu à
+            envoyer)</label
+          >
+          <label class="check"
+            ><input type="checkbox" formControlName="whatsappEnabled" /> Commande par
+            WhatsApp</label
+          >
+        </div>
+        <div class="field">
+          <label for="wa">Numéro WhatsApp</label>
+          <input
+            id="wa"
+            class="input"
+            type="tel"
+            formControlName="whatsappNumber"
+            placeholder="ex. 0661234567"
+          />
+        </div>
+        <div class="field">
+          <label for="alert">E-mail des alertes commandes</label>
+          <input
+            id="alert"
+            class="input"
+            type="email"
+            formControlName="orderAlertEmail"
+            placeholder="Reçoit chaque nouvelle commande"
+            [class.invalid]="bad('orderAlertEmail')"
+          />
+        </div>
+        <div class="field">
+          <label for="fee">Frais de livraison (MAD) *</label>
+          <input
+            id="fee"
+            class="input num"
+            inputmode="decimal"
+            formControlName="deliveryFee"
+            [class.invalid]="bad('deliveryFee')"
+          />
+        </div>
+        <div class="field">
+          <label for="free">Livraison offerte à partir de (MAD)</label>
+          <input
+            id="free"
+            class="input num"
+            inputmode="decimal"
+            formControlName="freeDeliveryFrom"
+            placeholder="Vide : jamais offerte"
+            [class.invalid]="bad('freeDeliveryFrom')"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Social -->
+    <section class="card section">
+      <div class="intro">
+        <h2>Réseaux sociaux</h2>
+        <p>Liens en bas du site.</p>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label for="ig">Instagram</label>
+          <input
+            id="ig"
+            class="input"
+            formControlName="instagramUrl"
+            placeholder="https://instagram.com/…"
+            [class.invalid]="bad('instagramUrl')"
+          />
+          @if (bad('instagramUrl')) {
+            <span class="error">L'adresse doit commencer par https://</span>
+          }
+        </div>
+        <div class="field">
+          <label for="fb">Facebook</label>
+          <input
+            id="fb"
+            class="input"
+            formControlName="facebookUrl"
+            placeholder="https://facebook.com/…"
+            [class.invalid]="bad('facebookUrl')"
+          />
+          @if (bad('facebookUrl')) {
+            <span class="error">L'adresse doit commencer par https://</span>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="save-bar card">
+      @if (saveError(); as e) {
+        <p class="alert alert-danger" role="alert">{{ e }}</p>
+      } @else {
+        <span class="muted">{{
+          form.dirty ? 'Modifications non enregistrées.' : 'Tout est enregistré.'
+        }}</span>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : 'Enregistrer les paramètres' }}
+      </button>
+    </div>
+  </form>
+
+  <app-confirm-dialog
+    [open]="confirmLogo()"
+    heading="Supprimer le logo ?"
+    message="Les factures et le site s'afficheront sans logo jusqu'à ce que vous en ajoutiez un."
+    confirmLabel="Supprimer le logo"
+    [busy]="logoBusy()"
+    (confirm)="deleteLogo()"
+    (cancel)="confirmLogo.set(false)"
+  />
+}

@@ -1,0 +1,141 @@
+<header class="page-header">
+  <div>
+    <h1>Statistiques</h1>
+    <p class="subtitle">Ventes livrées (facturées), par date de facture.</p>
+  </div>
+  <button type="button" class="btn btn-secondary" [disabled]="exporting()" (click)="export()">
+    <app-icon name="receipt" /> {{ exporting() ? 'Préparation…' : 'Exporter en Excel' }}
+  </button>
+</header>
+
+<div class="filters">
+  <div class="segmented" role="group" aria-label="Période">
+    @for (p of presets; track p.value) {
+      <button type="button" [attr.aria-pressed]="preset() === p.value" (click)="setPreset(p.value)">
+        {{ p.label }}
+      </button>
+    }
+  </div>
+  @if (preset() === 'custom') {
+    <label class="date"
+      ><span>Du</span
+      ><input
+        class="input"
+        type="date"
+        [max]="today"
+        [value]="query().from"
+        (change)="onDate('from', $event)"
+    /></label>
+    <label class="date"
+      ><span>au</span
+      ><input
+        class="input"
+        type="date"
+        [max]="today"
+        [value]="query().to"
+        (change)="onDate('to', $event)"
+    /></label>
+  }
+  @if (locations().length > 1) {
+    <label>
+      <span class="sr-only">Garage</span>
+      <select class="select" (change)="onLocation($event)">
+        <option value="">Tous les garages</option>
+        @for (l of locations(); track l.id) {
+          <option [value]="l.id">{{ l.name }}</option>
+        }
+      </select>
+    </label>
+  }
+</div>
+
+@if (error(); as e) {
+  <p class="alert alert-danger" role="alert">{{ e }}</p>
+} @else if (!report()) {
+  <div class="cards">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <span class="skeleton card-skeleton"></span>
+    }
+  </div>
+} @else {
+  @let r = report()!;
+  <div class="cards" [class.dim]="loading()">
+    @for (c of cards(); track c.label) {
+      <div class="card kpi">
+        <span>{{ c.label }}</span>
+        <strong class="num"
+          >{{ c.value }} <small>{{ c.unit }}</small></strong
+        >
+        <em>{{ c.hint }}</em>
+      </div>
+    }
+  </div>
+  @if (r.summary.linesWithoutCost > 0) {
+    <p class="alert alert-warn">
+      {{ r.summary.linesWithoutCost }} ligne{{ r.summary.linesWithoutCost > 1 ? 's' : '' }} vendue{{
+        r.summary.linesWithoutCost > 1 ? 's' : ''
+      }}
+      sans prix d'achat : le bénéfice est surestimé. Renseignez le prix d'achat sur les fiches
+      articles.
+    </p>
+  }
+
+  <section class="card block" [class.dim]="loading()">
+    <div class="head">
+      <h2>Chiffre d'affaires</h2>
+      <div class="segmented small" role="group" aria-label="Regrouper par">
+        <button type="button" [attr.aria-pressed]="r.period === 'DAY'" (click)="setPeriod('DAY')">
+          Jour
+        </button>
+        <button type="button" [attr.aria-pressed]="r.period === 'WEEK'" (click)="setPeriod('WEEK')">
+          Semaine
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="r.period === 'MONTH'"
+          (click)="setPeriod('MONTH')"
+        >
+          Mois
+        </button>
+      </div>
+    </div>
+    <app-sales-chart [points]="r.series" [period]="r.period" />
+  </section>
+
+  <div class="rankings" [class.dim]="loading()">
+    @for (rk of rankings(); track rk.title) {
+      <section class="card block">
+        <h2>{{ rk.title }}</h2>
+        @if (rk.rows.length === 0) {
+          <p class="muted">Aucune vente.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="table compact">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th class="right">{{ rk.unit ? 'Qté' : 'Ventes' }}</th>
+                  <th class="right">CA (MAD)</th>
+                  <th class="right">Bénéfice</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rk.rows; track row.id ?? row.name) {
+                  <tr>
+                    <td class="name">
+                      <span>{{ row.name }}</span>
+                      <i class="meter" [style.width.%]="share(row, rk.rows)"></i>
+                    </td>
+                    <td class="right num">{{ rk.unit ? row.units : row.salesCount }}</td>
+                    <td class="right num">{{ row.revenueCents | money }}</td>
+                    <td class="right num muted">{{ row.profitCents | money }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  </div>
+}
