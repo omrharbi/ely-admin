@@ -1,0 +1,117 @@
+<header class="page-header">
+  <div>
+    <h1>Crédit clients</h1>
+    <p class="subtitle">Ventes livrées pas encore entièrement payées.</p>
+  </div>
+</header>
+
+@if (result(); as r) {
+  <section class="figures">
+    <div class="card">
+      <span>Reste à encaisser</span
+      ><strong class="num">{{ r.totalBalanceCents | money }} <small>MAD</small></strong
+      ><em>{{ r.customersWithBalance }} client{{ r.customersWithBalance > 1 ? 's' : '' }}</em>
+    </div>
+    <div class="card" [class.late]="r.totalOverdueCents > 0">
+      <span>En retard</span
+      ><strong class="num">{{ r.totalOverdueCents | money }} <small>MAD</small></strong
+      ><em>{{ r.customersOverdue }} client{{ r.customersOverdue > 1 ? 's' : '' }}</em>
+    </div>
+  </section>
+}
+
+<section class="card list">
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Rechercher</span>
+      <input
+        class="input"
+        type="search"
+        placeholder="Nom ou téléphone…"
+        [value]="filter().q ?? ''"
+        (input)="onSearch($event)"
+      />
+    </label>
+    <button
+      type="button"
+      class="btn btn-secondary toggle"
+      [attr.aria-pressed]="!!filter().overdueOnly"
+      (click)="toggleOverdue()"
+    >
+      En retard seulement
+    </button>
+  </div>
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading() && !result()) {
+    @for (i of [1, 2, 3, 4]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (result()?.customers?.content?.length === 0) {
+    <div class="empty">
+      <p>
+        <strong>{{
+          filter().overdueOnly
+            ? 'Aucun paiement en retard.'
+            : filter().q
+              ? 'Aucun client trouvé.'
+              : 'Personne ne doit d’argent.'
+        }}</strong>
+      </p>
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-wrap" [class.dim]="loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Téléphone</th>
+            <th class="right">Ventes</th>
+            <th class="right">Reste à payer</th>
+            <th class="right">En retard</th>
+            <th>Plus ancienne échéance</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of r.customers.content; track c.customerId) {
+            <tr class="clickable" (click)="open(c)">
+              <td>
+                <a
+                  class="row-link"
+                  [routerLink]="['/customers', c.customerId]"
+                  (click)="$event.stopPropagation()"
+                  >{{ c.fullName }}</a
+                >
+                @if (c.city) {
+                  <span class="sub">{{ c.city }}</span>
+                }
+              </td>
+              <td class="num">{{ c.phone }}</td>
+              <td class="right num">{{ c.unpaidOrders }}</td>
+              <td class="right num">
+                <strong>{{ c.balanceCents | money }}</strong>
+              </td>
+              <td class="right num" [class.red]="c.overdueCents > 0">
+                {{ c.overdueCents > 0 ? (c.overdueCents | money) : '—' }}
+              </td>
+              <td>
+                {{ day(c.oldestDueDate) }}
+                @if (c.daysLate > 0) {
+                  <span class="badge badge-danger">{{ c.daysLate }} j</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="r.customers.page"
+      [size]="pageSize"
+      [total]="r.customers.totalElements"
+      [totalPages]="r.customers.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>

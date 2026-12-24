@@ -29,6 +29,7 @@ import { ToastService } from '../../shared/ui/toast.service';
 import { ProductApi } from '../catalog/product.api';
 import { StockApi } from '../stock/stock.api';
 import { Location } from '../stock/stock.models';
+import { CustomersApi } from '../customers/customers.api';
 import { OrdersApi } from './orders.api';
 import { ORDER_ERRORS, PAYMENT_LABEL, SHOP_PAYMENTS } from './orders.labels';
 import { BuyerType, NewOrderRequest, PaymentMethod } from './orders.models';
@@ -67,6 +68,7 @@ export class NewSalePage {
   private readonly products = inject(ProductApi);
   private readonly stock = inject(StockApi);
   private readonly orders = inject(OrdersApi);
+  private readonly customers = inject(CustomersApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -83,6 +85,8 @@ export class NewSalePage {
   protected readonly linesTouched = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Name of the existing customer found from the phone number. */
+  protected readonly knownCustomer = signal<string | null>(null);
   /** The paid amount follows the total until the user types in it. */
   private paidEdited = false;
 
@@ -263,6 +267,30 @@ export class NewSalePage {
 
   protected priceInvalid(l: Line): boolean {
     return this.auth.isAdmin() && parseMoney(l.priceText) == null;
+  }
+
+  /** Known phone: fill the empty fields with what the shop already has. */
+  protected lookupPhone(): void {
+    const phone = this.form.controls.phone.value.trim();
+    this.knownCustomer.set(null);
+    if (this.form.controls.phone.invalid || !phone) return;
+    this.customers
+      .byPhone(phone)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (c) => {
+          this.knownCustomer.set(c.fullName);
+          const f = this.form.controls;
+          const fill = (ctrl: typeof f.fullName, value: string | null) => {
+            if (!ctrl.value.trim() && value) ctrl.setValue(value);
+          };
+          fill(f.fullName, c.fullName);
+          fill(f.city, c.city);
+          fill(f.address, c.address);
+          fill(f.email, c.email);
+        },
+        error: () => undefined,
+      });
   }
 
   protected onPaidInput(): void {

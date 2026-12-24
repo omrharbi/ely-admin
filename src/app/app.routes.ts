@@ -109,6 +109,26 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/orders/order-detail.page').then((m) => m.OrderDetailPage),
       },
+      {
+        path: 'customers',
+        title: 'Clients · ELY',
+        data: { heading: 'Clients' },
+        loadComponent: () =>
+          import('./features/customers/customer-list.page').then((m) => m.CustomerListPage),
+      },
+      {
+        path: 'customers/:id',
+        title: 'Client · ELY',
+        data: { heading: 'Clients' },
+        loadComponent: () =>
+          import('./features/customers/customer-detail.page').then((m) => m.CustomerDetailPage),
+      },
+      {
+        path: 'credit',
+        title: 'Crédit · ELY',
+        data: { heading: 'Crédit clients' },
+        loadComponent: () => import('./features/customers/credit.page').then((m) => m.CreditPage),
+      },
       ...placeholders,
     ],
   },

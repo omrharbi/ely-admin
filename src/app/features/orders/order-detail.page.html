@@ -273,7 +273,9 @@
       <!-- Customer -->
       <section class="card block">
         <h2>Client</h2>
-        <p class="customer-name">{{ o.customer.fullName }}</p>
+        <p class="customer-name">
+          <a [routerLink]="['/customers', o.customer.id]">{{ o.customer.fullName }}</a>
+        </p>
         <p>
           <a href="tel:{{ o.customer.phone }}">{{ o.customer.phone }}</a>
           @if (whatsapp(o); as wa) {

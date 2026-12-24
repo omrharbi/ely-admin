@@ -155,10 +155,13 @@
             type="tel"
             formControlName="phone"
             placeholder="ex. 0661 23 45 67"
+            (blur)="lookupPhone()"
             [class.invalid]="invalid('phone')"
           />
           @if (invalid('phone')) {
             <span class="error">Saisissez un numéro de téléphone.</span>
+          } @else if (knownCustomer(); as name) {
+            <span class="known">Client connu : {{ name }}</span>
           }
         </div>
         <div class="field">

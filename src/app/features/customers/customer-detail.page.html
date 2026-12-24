@@ -1,0 +1,202 @@
+<a class="back" routerLink="/customers"><app-icon name="arrowLeft" [size]="16" /> Clients</a>
+
+@if (loadError(); as e) {
+  <p class="alert alert-danger" role="alert">{{ e }}</p>
+} @else if (!customer()) {
+  <span class="skeleton title-skeleton"></span>
+  <span class="skeleton block-skeleton"></span>
+} @else {
+  @let c = customer()!;
+  <header class="page-header">
+    <div>
+      <h1>{{ c.fullName }}</h1>
+      <p class="subtitle">
+        <a href="tel:{{ c.phone }}">{{ c.phone }}</a>
+        @if (whatsapp(c); as wa) {
+          · <a [href]="wa" target="_blank" rel="noopener">WhatsApp</a>
+        }
+        {{ c.city ? ' · ' + c.city : '' }}
+      </p>
+    </div>
+    <a class="btn btn-primary" routerLink="/orders/new"><app-icon name="plus" /> Nouvelle vente</a>
+  </header>
+
+  <div class="layout">
+    <div class="col">
+      <!-- Credit -->
+      <section class="card block">
+        <h2>Crédit</h2>
+        @if (creditError(); as e) {
+          <p class="alert alert-danger" role="alert">{{ e }}</p>
+        } @else if (!credit()) {
+          <span class="skeleton line"></span>
+        } @else {
+          @let cr = credit()!;
+          <div class="figures">
+            <div [class.owed]="cr.balanceCents > 0">
+              <span>Reste à payer</span
+              ><strong class="num">{{ cr.balanceCents | money }} MAD</strong>
+            </div>
+            <div [class.late]="cr.overdueCents > 0">
+              <span>Dont en retard</span
+              ><strong class="num">{{ cr.overdueCents | money }} MAD</strong>
+            </div>
+          </div>
+          @if (cr.unpaidOrders.length === 0) {
+            <p class="ok">Ce client ne doit rien.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Vente</th>
+                    <th class="right">Total</th>
+                    <th class="right">Payé</th>
+                    <th class="right">Reste</th>
+                    <th>Échéance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (u of cr.unpaidOrders; track u.orderId) {
+                    <tr>
+                      <td>
+                        <a class="row-link" [routerLink]="['/orders', u.orderId]">{{
+                          u.orderNumber
+                        }}</a>
+                        @if (u.invoiceNumber) {
+                          <span class="sub"
+                            >Facture {{ u.invoiceNumber }} · {{ day(u.invoicedAt) }}</span
+                          >
+                        }
+                      </td>
+                      <td class="right num">{{ u.totalCents | money }}</td>
+                      <td class="right num">{{ u.paidCents | money }}</td>
+                      <td class="right num">
+                        <strong>{{ u.balanceCents | money }}</strong>
+                      </td>
+                      <td>
+                        {{ day(u.dueDate) }}
+                        @if (u.daysLate > 0) {
+                          <span class="badge badge-danger">{{ u.daysLate }} j de retard</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          @if (cr.unpaidOrders.length > 0) {
+            <p class="muted small">Ouvrez une vente pour y encaisser un paiement.</p>
+          }
+          @if (cr.lastPayments.length > 0) {
+            <h3>Derniers paiements</h3>
+            <ul class="payments">
+              @for (p of cr.lastPayments; track p.id) {
+                <li>
+                  <strong class="num">{{ p.amountCents | money }} MAD</strong>
+                  <span>{{ paymentLabel[p.method] }}{{ p.note ? ' · ' + p.note : '' }}</span>
+                  <span class="muted">{{ p.paidAt | relativeTime }}</span>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+
+      <!-- Orders -->
+      <section class="card block">
+        <div class="head">
+          <h2>Commandes</h2>
+          @if ((history()?.totalElements ?? 0) > (history()?.content?.length ?? 0)) {
+            <a class="link" routerLink="/orders" [queryParams]="{ q: c.phone }"
+              >Voir les {{ history()!.totalElements }} commandes →</a
+            >
+          }
+        </div>
+        @if (!history()) {
+          <span class="skeleton line"></span>
+        } @else if (history()!.content.length === 0) {
+          <p class="muted">Aucune commande.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Commande</th>
+                  <th class="right">Total (MAD)</th>
+                  <th>Statut</th>
+                  <th class="right">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (o of history()!.content; track o.id) {
+                  <tr>
+                    <td>
+                      <a class="row-link" [routerLink]="['/orders', o.id]">{{ o.orderNumber }}</a>
+                      <span class="sub"
+                        >{{ o.channel === 'WEB' ? 'Site' : 'Magasin' }} ·
+                        {{ paymentLabel[o.paymentMethod] }}</span
+                      >
+                    </td>
+                    <td class="right num">{{ o.totalCents | money }}</td>
+                    <td>
+                      <span [class]="'badge badge-' + statusLabel[o.status].tone">{{
+                        statusLabel[o.status].label
+                      }}</span>
+                    </td>
+                    <td class="right muted">{{ o.createdAt | relativeTime }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+
+    <aside class="col">
+      <section class="card block">
+        <div class="head">
+          <h2>Coordonnées</h2>
+          @if (!editing()) {
+            <button type="button" class="btn btn-ghost" (click)="startEdit()">
+              <app-icon name="edit" [size]="16" /> Modifier
+            </button>
+          }
+        </div>
+        @if (editing()) {
+          <form class="edit" (ngSubmit)="save()" novalidate>
+            <app-customer-fields [form]="form" prefix="edit-" />
+            @if (saveError(); as e) {
+              <p class="alert alert-danger" role="alert">{{ e }}</p>
+            }
+            <div class="actions">
+              <button type="button" class="btn btn-secondary" (click)="editing.set(false)">
+                Annuler
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+                {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <dl class="info">
+            <dt>Téléphone</dt>
+            <dd>{{ c.phone }}</dd>
+            <dt>Ville</dt>
+            <dd>{{ c.city || '—' }}</dd>
+            <dt>Adresse</dt>
+            <dd>{{ c.address || '—' }}</dd>
+            <dt>E-mail</dt>
+            <dd>{{ c.email || '—' }}</dd>
+            @if (c.note) {
+              <dt>Note</dt>
+              <dd class="note">{{ c.note }}</dd>
+            }
+          </dl>
+        }
+      </section>
+    </aside>
+  </div>
+}

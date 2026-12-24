@@ -1,0 +1,114 @@
+<header class="page-header">
+  <div>
+    <h1>Clients</h1>
+    <p class="subtitle">
+      @if (result(); as r) {
+        {{ r.totalElements }} client{{ r.totalElements > 1 ? 's' : '' }}. Créés automatiquement à
+        chaque vente ou commande du site.
+      } @else {
+        Créés automatiquement à chaque vente ou commande du site.
+      }
+    </p>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-secondary" routerLink="/credit"><app-icon name="wallet" /> Crédit</a>
+    <button type="button" class="btn btn-primary" (click)="startCreate()">
+      <app-icon name="plus" /> Nouveau client
+    </button>
+  </div>
+</header>
+
+<section class="card list">
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Rechercher</span>
+      <input
+        class="input"
+        type="search"
+        placeholder="Nom, téléphone ou e-mail…"
+        [value]="filter().q ?? ''"
+        (input)="onSearch('q', $event)"
+      />
+    </label>
+    <label>
+      <span class="sr-only">Ville</span>
+      <input
+        class="input city"
+        type="search"
+        placeholder="Ville"
+        [value]="filter().city ?? ''"
+        (input)="onSearch('city', $event)"
+      />
+    </label>
+  </div>
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading() && !result()) {
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (result()?.content?.length === 0) {
+    <div class="empty">
+      <p>
+        <strong>{{
+          filter().q || filter().city ? 'Aucun client trouvé.' : 'Aucun client pour le moment.'
+        }}</strong>
+      </p>
+      <button type="button" class="btn btn-primary" (click)="startCreate()">
+        Ajouter un client
+      </button>
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-wrap" [class.dim]="loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Téléphone</th>
+            <th>Ville</th>
+            <th>E-mail</th>
+            <th class="right">Client depuis</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of r.content; track c.id) {
+            <tr class="clickable" (click)="open(c)">
+              <td>
+                <a
+                  class="row-link"
+                  [routerLink]="['/customers', c.id]"
+                  (click)="$event.stopPropagation()"
+                  >{{ c.fullName }}</a
+                >
+              </td>
+              <td class="num">{{ c.phone }}</td>
+              <td>{{ c.city ?? '—' }}</td>
+              <td class="muted">{{ c.email ?? '—' }}</td>
+              <td class="right muted">{{ c.createdAt | relativeTime }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="r.page"
+      [size]="pageSize"
+      [total]="r.totalElements"
+      [totalPages]="r.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>
+
+<app-drawer [open]="creating()" heading="Nouveau client" (closed)="creating.set(false)">
+  <form class="drawer-form" (ngSubmit)="create()" novalidate>
+    <app-customer-fields [form]="form" prefix="new-" />
+    @if (saveError(); as e) {
+      <p class="alert alert-danger" role="alert">{{ e }}</p>
+    }
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Ajout…' : 'Ajouter le client' }}
+    </button>
+  </form>
+</app-drawer>

@@ -38,6 +38,7 @@ export interface OrderFilter {
   from?: string;
   to?: string;
   unpaid?: boolean;
+  customerId?: string;
   page?: number;
 }
 
@@ -50,6 +51,7 @@ export interface Customer {
   city: string | null;
   address: string | null;
   note: string | null;
+  createdAt?: string;
 }
 
 export interface OrderItem {
