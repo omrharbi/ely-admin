@@ -108,7 +108,7 @@
             @for (o of store.orders().data?.content; track o.id) {
               <tr>
                 <td>
-                  <strong>{{ o.orderNumber }}</strong>
+                  <a class="row-link" [routerLink]="['/orders', o.id]">{{ o.orderNumber }}</a>
                   <span class="channel">{{ o.channel === 'WEB' ? 'Site' : 'Magasin' }}</span>
                 </td>
                 <td>{{ o.customerName }}</td>

@@ -1,0 +1,351 @@
+<a class="back" routerLink="/orders"><app-icon name="arrowLeft" [size]="16" /> Commandes</a>
+
+@if (loadError(); as e) {
+  <p class="alert alert-danger" role="alert">{{ e }}</p>
+} @else if (!order()) {
+  <span class="skeleton title-skeleton"></span>
+  <span class="skeleton block-skeleton"></span>
+} @else {
+  @let o = order()!;
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">
+        {{ o.channel === 'WEB' ? 'Commande du site' : 'Vente au magasin'
+        }}{{ o.locationName ? ' · ' + o.locationName : '' }}
+      </p>
+      <h1>
+        {{ o.orderNumber }}
+        <span [class]="'badge badge-' + statusLabel[o.status].tone + ' big'">{{
+          statusLabel[o.status].label
+        }}</span>
+      </h1>
+      <p class="subtitle">
+        Créée le {{ date(o.createdAt) }}{{ o.sellerName ? ' par ' + o.sellerName : '' }}
+        @if (o.invoiceNumber) {
+          · Facture {{ o.invoiceNumber }}
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      @if (o.invoiceNumber) {
+        <button type="button" class="btn btn-secondary" (click)="openInvoice()">
+          <app-icon name="receipt" /> Facture PDF
+        </button>
+      }
+      @for (s of forward(); track s) {
+        <button type="button" class="btn btn-primary" (click)="target.set(s)">
+          {{ actionLabel[s] }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="col">
+      <!-- Items -->
+      <section class="card block">
+        <h2>Articles</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th class="right">Qté</th>
+                <th class="right">Prix unit. TTC</th>
+                <th class="right">TVA</th>
+                <th class="right">Total TTC</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of o.items; track i.productId) {
+                <tr>
+                  <td>
+                    <a class="row-link" [routerLink]="['/products', i.productId]">{{
+                      i.productName
+                    }}</a>
+                  </td>
+                  <td class="right num">{{ i.quantity }}</td>
+                  <td class="right num">{{ i.unitPriceCents | money }}</td>
+                  <td class="right num muted">{{ i.vatRate }} %</td>
+                  <td class="right num">
+                    <strong>{{ i.lineTotalCents | money }}</strong>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <dl class="totals">
+          <div>
+            <dt>Total articles</dt>
+            <dd class="num">{{ o.itemsTotalCents | money }}</dd>
+          </div>
+          @if (o.discountCents > 0) {
+            <div>
+              <dt>Remise</dt>
+              <dd class="num">− {{ o.discountCents | money }}</dd>
+            </div>
+          }
+          @if (o.deliveryFeeCents > 0) {
+            <div>
+              <dt>Livraison</dt>
+              <dd class="num">{{ o.deliveryFeeCents | money }}</dd>
+            </div>
+          }
+          <div class="muted">
+            <dt>Total HT</dt>
+            <dd class="num">{{ o.totalHtCents | money }}</dd>
+          </div>
+          @for (v of o.vat; track v.rate) {
+            <div class="muted">
+              <dt>TVA {{ v.rate }} %</dt>
+              <dd class="num">{{ v.vatCents | money }}</dd>
+            </div>
+          }
+          <div class="grand">
+            <dt>Total TTC</dt>
+            <dd class="num">{{ o.totalCents | money }} MAD</dd>
+          </div>
+          @if (o.profitCents !== null) {
+            <div class="profit">
+              <dt>Bénéfice</dt>
+              <dd class="num">{{ o.profitCents | money }} MAD · {{ margin() }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <!-- Payment -->
+      <section class="card block">
+        <h2>Paiement</h2>
+        <div class="pay-summary">
+          <div>
+            <span>Mode</span><strong>{{ paymentLabel[o.paymentMethod] }}</strong>
+          </div>
+          <div>
+            <span>Payé</span><strong class="num">{{ o.paidCents | money }}</strong>
+          </div>
+          <div [class.owed]="o.balanceCents > 0">
+            <span>Reste à payer</span><strong class="num">{{ o.balanceCents | money }}</strong>
+          </div>
+          @if (o.dueDate && o.balanceCents > 0 && o.status === 'DELIVERED') {
+            <div [class.late]="overdue()">
+              <span>Échéance</span
+              ><strong>{{ day(o.dueDate) }}{{ overdue() ? ' · en retard' : '' }}</strong>
+            </div>
+          }
+        </div>
+
+        @if (o.payments.length > 0) {
+          <ul class="payments">
+            @for (p of o.payments; track p.id) {
+              <li>
+                <strong class="num">{{ p.amountCents | money }} MAD</strong>
+                <span>{{ paymentLabel[p.method] }}{{ p.note ? ' · ' + p.note : '' }}</span>
+                <span class="muted"
+                  >{{ date(p.paidAt) }}{{ p.createdByName ? ' · ' + p.createdByName : '' }}</span
+                >
+              </li>
+            }
+          </ul>
+        }
+
+        @if (canPay()) {
+          <form class="pay-form" [formGroup]="payForm" (ngSubmit)="pay()" novalidate>
+            <h3>Encaisser un paiement</h3>
+            <div class="row">
+              <div class="field">
+                <label for="pay-amount">Montant (MAD)</label>
+                <input
+                  id="pay-amount"
+                  class="input num"
+                  inputmode="decimal"
+                  formControlName="amount"
+                  [class.invalid]="
+                    payForm.controls.amount.invalid && payForm.controls.amount.touched
+                  "
+                />
+              </div>
+              <div class="field">
+                <label for="pay-method">Mode</label>
+                <select id="pay-method" class="select input-like" formControlName="method">
+                  @for (m of shopPayments; track m) {
+                    <option [value]="m">{{ paymentLabel[m] }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pay-note">Note</label>
+              <input
+                id="pay-note"
+                class="input"
+                formControlName="note"
+                placeholder="ex. Chèque n° 004512"
+              />
+            </div>
+            @if (payError(); as e) {
+              <p class="alert alert-danger" role="alert">{{ e }}</p>
+            }
+            <button type="submit" class="btn btn-primary" [disabled]="paying()">
+              {{ paying() ? 'Enregistrement…' : 'Enregistrer le paiement' }}
+            </button>
+          </form>
+        }
+      </section>
+
+      <!-- Transfer -->
+      @if (o.transferStatus; as ts) {
+        <section class="card block">
+          <h2>Virement</h2>
+          <p>
+            <span [class]="'badge badge-' + transferLabel[ts].tone">{{
+              transferLabel[ts].label
+            }}</span>
+            <span class="muted">
+              · {{ o.receiptCount }} reçu{{ o.receiptCount > 1 ? 's' : '' }} envoyé{{
+                o.receiptCount > 1 ? 's' : ''
+              }}</span
+            >
+          </p>
+          @if (o.transferNote) {
+            <p class="muted">Raison du refus : {{ o.transferNote }}</p>
+          }
+          <div class="transfer-actions">
+            @if (o.receiptCount > 0) {
+              <button type="button" class="btn btn-secondary" (click)="openReceipt()">
+                Voir le reçu
+              </button>
+            }
+            @if (ts === 'RECEIPT_SENT' && auth.isAdmin()) {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="transferBusy()"
+                (click)="validateTransfer()"
+              >
+                Valider le virement
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger"
+                [disabled]="transferBusy()"
+                (click)="rejecting.set(!rejecting())"
+              >
+                Refuser le reçu
+              </button>
+            }
+          </div>
+          @if (ts === 'RECEIPT_SENT' && !auth.isAdmin()) {
+            <p class="muted">Un administrateur doit vérifier ce reçu.</p>
+          }
+          @if (rejecting()) {
+            <div class="reject">
+              <div class="field">
+                <label for="reject-reason">Raison du refus *</label>
+                <input
+                  id="reject-reason"
+                  class="input"
+                  [formControl]="rejectReason"
+                  placeholder="ex. Montant incorrect, reçu illisible"
+                  [class.invalid]="rejectReason.invalid && rejectReason.touched"
+                />
+                <span class="hint">Le client la voit et peut envoyer un autre reçu.</span>
+              </div>
+              <button
+                type="button"
+                class="btn btn-danger-solid"
+                [disabled]="transferBusy()"
+                (click)="rejectTransfer()"
+              >
+                Refuser le reçu
+              </button>
+            </div>
+          }
+          @if (transferError(); as e) {
+            <p class="alert alert-danger" role="alert">{{ e }}</p>
+          }
+        </section>
+      }
+    </div>
+
+    <aside class="col">
+      <!-- Customer -->
+      <section class="card block">
+        <h2>Client</h2>
+        <p class="customer-name">{{ o.customer.fullName }}</p>
+        <p>
+          <a href="tel:{{ o.customer.phone }}">{{ o.customer.phone }}</a>
+          @if (whatsapp(o); as wa) {
+            · <a [href]="wa" target="_blank" rel="noopener">WhatsApp</a>
+          }
+        </p>
+        @if (o.customer.email) {
+          <p class="muted">{{ o.customer.email }}</p>
+        }
+        @if (o.deliveryCity || o.deliveryAddress) {
+          <h3>Livraison</h3>
+          <p>
+            {{ o.deliveryAddress }}{{ o.deliveryAddress && o.deliveryCity ? ', ' : ''
+            }}{{ o.deliveryCity }}
+          </p>
+        }
+        @if (o.trackingNumber) {
+          <p class="muted">
+            Suivi : <strong>{{ o.trackingNumber }}</strong>
+          </p>
+        }
+        @if (o.buyerType === 'COMPANY' || o.buyerCin) {
+          <h3>Facturation</h3>
+          <p>
+            {{
+              o.buyerType === 'COMPANY'
+                ? 'Société · ICE ' + o.buyerIce
+                : 'Particulier · CIN ' + o.buyerCin
+            }}
+          </p>
+        }
+        @if (o.customerNote) {
+          <h3>Note du client</h3>
+          <p class="note">{{ o.customerNote }}</p>
+        }
+      </section>
+
+      <!-- History -->
+      <section class="card block">
+        <h2>Historique</h2>
+        <ol class="timeline">
+          @for (h of o.history; track h.changedAt) {
+            <li>
+              <span [class]="'dot ' + statusLabel[h.status].tone"></span>
+              <div>
+                <strong>{{ statusLabel[h.status].label }}</strong>
+                <span class="muted"> · {{ h.changedAt | relativeTime }}</span>
+                @if (h.note) {
+                  <p class="muted">{{ h.note }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+
+      @if (undo().length > 0) {
+        <section class="card block danger-zone">
+          @for (s of undo(); track s) {
+            <button type="button" class="btn btn-danger" (click)="target.set(s)">
+              {{ actionLabel[s] }}
+            </button>
+          }
+        </section>
+      }
+    </aside>
+  </div>
+
+  <app-status-dialog
+    [order]="o"
+    [target]="target()"
+    (done)="onStatusDone($event)"
+    (closed)="target.set(null)"
+  />
+}

@@ -41,8 +41,13 @@ export class NotificationBell {
   protected select(item: AppNotification): void {
     this.notifications.markRead(item);
     this.open.set(false);
-    // Order / stock pages come in the next steps: open the list for now.
-    this.router.navigate([item.type === 'LOW_STOCK' ? '/stock' : '/orders']);
+    if (item.orderId) {
+      this.router.navigate(['/orders', item.orderId]);
+    } else if (item.productId) {
+      this.router.navigate(['/stock'], { queryParams: { q: null, lowOnly: true } });
+    } else {
+      this.router.navigate(['/orders']);
+    }
   }
 
   protected onDocumentClick(event: MouseEvent): void {

@@ -1,0 +1,389 @@
+<a class="back" routerLink="/orders"><app-icon name="arrowLeft" [size]="16" /> Commandes</a>
+<header class="page-header">
+  <div>
+    <h1>Nouvelle vente</h1>
+    <p class="subtitle">Vente au comptoir ou commande prise par téléphone.</p>
+  </div>
+</header>
+
+<form class="layout" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="col">
+    <!-- Cart -->
+    <section class="card block">
+      <h2>Articles</h2>
+      <div class="search">
+        <label class="sr-only" for="product-search">Ajouter un article</label>
+        <input
+          id="product-search"
+          class="input"
+          type="search"
+          autocomplete="off"
+          placeholder="Rechercher un article : nom, marque, référence… (Entrée ajoute le premier)"
+          [value]="query()"
+          (input)="onQuery($event)"
+          (keydown)="onQueryKey($event)"
+          autofocus
+        />
+        @if (query().length >= 2) {
+          <ul class="results card" role="listbox">
+            @if (searching() && hits().length === 0) {
+              <li class="muted pad">Recherche…</li>
+            } @else if (hits().length === 0) {
+              <li class="muted pad">Aucun article en vente pour « {{ query() }} ».</li>
+            }
+            @for (h of hits(); track h.productId) {
+              <li>
+                <button type="button" (click)="add(h)">
+                  <span class="name">
+                    <strong>{{ h.name }}</strong>
+                    <span class="muted"
+                      >{{ h.brand }}{{ h.reference ? ' · Réf. ' + h.reference : '' }}</span
+                    >
+                  </span>
+                  @if (h.available !== null) {
+                    <span [class]="h.available > 0 ? 'badge badge-ok' : 'badge badge-danger'"
+                      >{{ h.available }} dispo</span
+                    >
+                  }
+                  <span class="price num">{{ h.priceCents | money }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      @if (lines().length === 0) {
+        <p class="empty" [class.error]="linesTouched()">
+          Aucun article. Recherchez un article ci-dessus pour l'ajouter.
+        </p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table cart">
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th class="right">Prix unit. TTC</th>
+                <th class="center">Qté</th>
+                <th class="right">Total</th>
+                <th><span class="sr-only">Retirer</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of lines(); track l.productId) {
+                <tr>
+                  <td>
+                    <strong>{{ l.name }}</strong>
+                    @if (l.available !== null && l.quantity > l.available) {
+                      <span class="warn"
+                        >Seulement {{ l.available }} disponible{{ l.available > 1 ? 's' : '' }} dans
+                        ce garage</span
+                      >
+                    }
+                  </td>
+                  <td class="right">
+                    @if (auth.isAdmin()) {
+                      <input
+                        class="input num price-input"
+                        inputmode="decimal"
+                        [value]="l.priceText"
+                        (input)="setPrice(l, $any($event.target).value)"
+                        [class.invalid]="priceInvalid(l)"
+                        [attr.aria-label]="'Prix de ' + l.name"
+                      />
+                    } @else {
+                      <span class="num">{{ l.catalogPriceCents | money }}</span>
+                    }
+                  </td>
+                  <td class="center">
+                    <div class="stepper">
+                      <button
+                        type="button"
+                        (click)="setQuantity(l, l.quantity - 1)"
+                        [attr.aria-label]="'Moins de ' + l.name"
+                      >
+                        −
+                      </button>
+                      <input
+                        class="num"
+                        type="number"
+                        min="1"
+                        max="500"
+                        [value]="l.quantity"
+                        (change)="setQuantity(l, +$any($event.target).value)"
+                        [attr.aria-label]="'Quantité de ' + l.name"
+                      />
+                      <button
+                        type="button"
+                        (click)="setQuantity(l, l.quantity + 1)"
+                        [attr.aria-label]="'Plus de ' + l.name"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </td>
+                  <td class="right num">
+                    <strong>{{ unitPrice(l) * l.quantity | money }}</strong>
+                  </td>
+                  <td class="right">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-icon"
+                      (click)="remove(l)"
+                      [attr.aria-label]="'Retirer ' + l.name"
+                    >
+                      <app-icon name="trash" [size]="16" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Customer -->
+    <section class="card block">
+      <h2>Client</h2>
+      <div class="row">
+        <div class="field">
+          <label for="phone">Téléphone *</label>
+          <input
+            id="phone"
+            class="input"
+            type="tel"
+            formControlName="phone"
+            placeholder="ex. 0661 23 45 67"
+            [class.invalid]="invalid('phone')"
+          />
+          @if (invalid('phone')) {
+            <span class="error">Saisissez un numéro de téléphone.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="fullName">Nom complet *</label>
+          <input
+            id="fullName"
+            class="input"
+            formControlName="fullName"
+            placeholder="ex. Karim Bennani"
+            [class.invalid]="invalid('fullName')"
+          />
+          @if (invalid('fullName')) {
+            <span class="error">Saisissez le nom du client.</span>
+          }
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="city">Ville *</label>
+          <input
+            id="city"
+            class="input"
+            formControlName="city"
+            placeholder="ex. Oujda"
+            [class.invalid]="invalid('city')"
+          />
+          @if (invalid('city')) {
+            <span class="error">Saisissez la ville.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input
+            id="email"
+            class="input"
+            type="email"
+            formControlName="email"
+            placeholder="Optionnel"
+            [class.invalid]="invalid('email')"
+          />
+        </div>
+      </div>
+      <div class="field">
+        <label for="address">Adresse</label>
+        <input
+          id="address"
+          class="input"
+          formControlName="address"
+          placeholder="Optionnelle (obligatoire pour une livraison)"
+        />
+      </div>
+
+      <div class="field">
+        <span class="label">Facture au nom de</span>
+        <div class="segmented" role="group" aria-label="Type de client">
+          <button
+            type="button"
+            [attr.aria-pressed]="!company()"
+            (click)="form.controls.buyerType.setValue('PERSON')"
+          >
+            Particulier
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="company()"
+            (click)="form.controls.buyerType.setValue('COMPANY')"
+          >
+            Société
+          </button>
+        </div>
+      </div>
+      @if (company()) {
+        <div class="field">
+          <label for="ice">ICE de la société *</label>
+          <input
+            id="ice"
+            class="input num"
+            inputmode="numeric"
+            maxlength="15"
+            formControlName="ice"
+            placeholder="15 chiffres"
+            [class.invalid]="invalid('ice')"
+          />
+          @if (invalid('ice')) {
+            <span class="error">L'ICE comporte 15 chiffres.</span>
+          }
+        </div>
+      } @else {
+        <div class="field">
+          <label for="cin">CIN</label>
+          <input
+            id="cin"
+            class="input upper"
+            formControlName="cin"
+            placeholder="Optionnelle, ex. AB123456"
+            [class.invalid]="invalid('cin')"
+          />
+          @if (invalid('cin')) {
+            <span class="error">1 ou 2 lettres puis des chiffres, ex. AB123456.</span>
+          }
+        </div>
+      }
+    </section>
+  </div>
+
+  <aside class="col">
+    <section class="card block sticky">
+      <h2>Vente</h2>
+
+      <div class="segmented full" role="group" aria-label="Livraison">
+        <button
+          type="button"
+          [attr.aria-pressed]="deliveredNow()"
+          (click)="form.controls.deliveredNow.setValue(true)"
+        >
+          Remise maintenant
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="!deliveredNow()"
+          (click)="form.controls.deliveredNow.setValue(false)"
+        >
+          À livrer plus tard
+        </button>
+      </div>
+
+      @if (locations().length > 1) {
+        <div class="field">
+          <label for="loc">Garage</label>
+          <select id="loc" class="select input-like" formControlName="locationId">
+            @for (l of locations(); track l.id) {
+              <option [value]="l.id">{{ l.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="field">
+        <label for="method">Paiement</label>
+        <select id="method" class="select input-like" formControlName="paymentMethod">
+          @for (m of shopPayments; track m) {
+            <option [value]="m">{{ paymentLabel[m] }}</option>
+          }
+        </select>
+      </div>
+
+      @if (auth.isAdmin()) {
+        <div class="field">
+          <label for="discount">Remise (MAD)</label>
+          <input
+            id="discount"
+            class="input num"
+            inputmode="decimal"
+            formControlName="discount"
+            placeholder="0,00"
+            (input)="onDiscountInput()"
+            [class.invalid]="invalid('discount')"
+          />
+        </div>
+      }
+
+      <dl class="totals">
+        <div>
+          <dt>Articles</dt>
+          <dd class="num">{{ itemsTotal() | money }}</dd>
+        </div>
+        @if (discount() > 0) {
+          <div>
+            <dt>Remise</dt>
+            <dd class="num">− {{ discount() | money }}</dd>
+          </div>
+        }
+        <div class="grand">
+          <dt>Total TTC</dt>
+          <dd class="num">{{ total() | money }} MAD</dd>
+        </div>
+      </dl>
+
+      @if (deliveredNow()) {
+        <div class="field">
+          <label for="paid">Payé maintenant (MAD)</label>
+          <div class="paid-row">
+            <input
+              id="paid"
+              class="input num"
+              inputmode="decimal"
+              formControlName="paid"
+              (input)="onPaidInput()"
+              [class.invalid]="invalid('paid')"
+            />
+            <button type="button" class="btn btn-secondary" (click)="payAll()">Tout</button>
+          </div>
+        </div>
+        @if (remaining() > 0) {
+          <p class="credit">
+            Vente à crédit : reste <strong class="num">{{ money(remaining()) }} MAD</strong> à
+            encaisser.
+          </p>
+          <div class="field">
+            <label for="due">Échéance</label>
+            <input id="due" class="input" type="date" formControlName="dueDate" />
+            <span class="hint">Vide : 30 jours.</span>
+          </div>
+        }
+      } @else {
+        <p class="hint">Le stock est réservé. Le paiement se saisit à la livraison.</p>
+      }
+
+      <div class="field">
+        <label for="note">Note</label>
+        <input id="note" class="input" formControlName="note" placeholder="Optionnelle" />
+      </div>
+
+      @if (error(); as e) {
+        <p class="alert alert-danger" role="alert">{{ e }}</p>
+      }
+      <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="saving()">
+        {{
+          saving()
+            ? 'Enregistrement…'
+            : deliveredNow()
+              ? 'Enregistrer la vente'
+              : 'Créer la commande'
+        }}
+      </button>
+    </section>
+  </aside>
+</form>

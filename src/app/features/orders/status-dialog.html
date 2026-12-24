@@ -1,0 +1,80 @@
+<dialog #dialog (close)="closed.emit()" aria-labelledby="status-title">
+  @if (target(); as t) {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2 id="status-title">{{ action[t] }} ?</h2>
+      <p class="lead">Commande {{ order().orderNumber }} · {{ order().customer.fullName }}</p>
+
+      @switch (t) {
+        @case ('SHIPPED') {
+          <div class="field">
+            <label for="tracking">Numéro de suivi</label>
+            <input
+              id="tracking"
+              class="input"
+              formControlName="trackingNumber"
+              placeholder="Optionnel, ex. AMANA 123456"
+            />
+            <span class="hint">Le client le voit sur sa page de suivi.</span>
+          </div>
+        }
+        @case ('DELIVERED') {
+          @if (canBeCredit()) {
+            <div class="field">
+              <label for="paid">Montant reçu (MAD)</label>
+              <input id="paid" class="input num" inputmode="decimal" formControlName="paid" />
+              @if ((remaining() ?? 0) > 0) {
+                <span class="hint credit"
+                  >Vente à crédit : reste {{ amountLeft() }} MAD à encaisser.</span
+                >
+              } @else {
+                <span class="hint">Payée en totalité.</span>
+              }
+            </div>
+            @if ((remaining() ?? 0) > 0) {
+              <div class="field">
+                <label for="due">Échéance</label>
+                <input id="due" class="input" type="date" formControlName="dueDate" />
+                <span class="hint">Vide : 30 jours après la livraison.</span>
+              </div>
+            }
+          } @else {
+            <p class="explain">La facture est créée et le stock réservé est sorti du garage.</p>
+          }
+        }
+        @case ('CANCELLED') {
+          <p class="explain warn">Les articles réservés retournent dans le stock disponible.</p>
+        }
+        @case ('RETURNED') {
+          <p class="explain warn">Les articles reviennent dans le stock du garage.</p>
+        }
+      }
+
+      <div class="field">
+        <label for="note">{{ destructive() ? 'Raison *' : 'Note' }}</label>
+        <input
+          id="note"
+          class="input"
+          formControlName="note"
+          [placeholder]="
+            destructive() ? 'ex. Client injoignable' : 'Optionnelle, visible dans l’historique'
+          "
+        />
+      </div>
+
+      @if (error(); as e) {
+        <p class="alert alert-danger" role="alert">{{ e }}</p>
+      }
+
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" (click)="dialog.close()">Retour</button>
+        <button
+          type="submit"
+          [class]="destructive() ? 'btn btn-danger-solid' : 'btn btn-primary'"
+          [disabled]="saving()"
+        >
+          {{ saving() ? 'Patientez…' : action[t] }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>

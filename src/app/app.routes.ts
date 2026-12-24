@@ -8,7 +8,9 @@ const soon = () => import('./features/coming-soon/coming-soon.page').then((m) =>
 const placeholders: Routes = NAV.flatMap((s) => s.items)
   .filter(
     (i) =>
-      !['/', '/products', '/categories', '/stock', '/movements', '/locations'].includes(i.path),
+      !['/', '/products', '/categories', '/stock', '/movements', '/locations', '/orders'].includes(
+        i.path,
+      ),
   )
   .map((i) => ({
     path: i.path.slice(1),
@@ -86,6 +88,26 @@ export const routes: Routes = [
         data: { heading: 'Garages' },
         canActivate: [adminGuard],
         loadComponent: () => import('./features/stock/locations.page').then((m) => m.LocationsPage),
+      },
+      {
+        path: 'orders',
+        title: 'Commandes · ELY',
+        data: { heading: 'Commandes' },
+        loadComponent: () =>
+          import('./features/orders/order-list.page').then((m) => m.OrderListPage),
+      },
+      {
+        path: 'orders/new',
+        title: 'Nouvelle vente · ELY',
+        data: { heading: 'Commandes' },
+        loadComponent: () => import('./features/orders/new-sale.page').then((m) => m.NewSalePage),
+      },
+      {
+        path: 'orders/:id',
+        title: 'Commande · ELY',
+        data: { heading: 'Commandes' },
+        loadComponent: () =>
+          import('./features/orders/order-detail.page').then((m) => m.OrderDetailPage),
       },
       ...placeholders,
     ],

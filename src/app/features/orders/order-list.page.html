@@ -1,0 +1,177 @@
+<header class="page-header">
+  <div>
+    <h1>Commandes</h1>
+    <p class="subtitle">Commandes du site et ventes au magasin.</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/orders/new"><app-icon name="plus" /> Nouvelle vente</a>
+</header>
+
+<nav class="tabs" aria-label="Statut">
+  @for (t of tabs; track t.label) {
+    <button
+      type="button"
+      [attr.aria-pressed]="filter().status === t.value"
+      (click)="setStatus(t.value)"
+    >
+      {{ t.label }}
+    </button>
+  }
+</nav>
+
+<section class="card list">
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Rechercher</span>
+      <input
+        class="input"
+        type="search"
+        placeholder="N° de commande, client ou téléphone…"
+        [value]="filter().q ?? ''"
+        (input)="onSearch($event)"
+      />
+    </label>
+    <label>
+      <span class="sr-only">Origine</span>
+      <select class="select" (change)="onSelect('channel', $event)">
+        <option value="" [selected]="!filter().channel">Site et magasin</option>
+        <option value="WEB" [selected]="filter().channel === 'WEB'">Site</option>
+        <option value="SHOP" [selected]="filter().channel === 'SHOP'">Magasin</option>
+      </select>
+    </label>
+    <label>
+      <span class="sr-only">Paiement</span>
+      <select class="select" (change)="onSelect('paymentMethod', $event)">
+        <option value="" [selected]="!filter().paymentMethod">Tous les paiements</option>
+        @for (p of payments; track p[0]) {
+          <option [value]="p[0]" [selected]="filter().paymentMethod === p[0]">{{ p[1] }}</option>
+        }
+      </select>
+    </label>
+    <label class="date"
+      ><span>Du</span
+      ><input
+        class="input"
+        type="date"
+        [value]="filter().from ?? ''"
+        (change)="onSelect('from', $event)"
+    /></label>
+    <label class="date"
+      ><span>au</span
+      ><input
+        class="input"
+        type="date"
+        [value]="filter().to ?? ''"
+        (change)="onSelect('to', $event)"
+    /></label>
+    <button
+      type="button"
+      class="btn btn-secondary toggle"
+      [attr.aria-pressed]="!!filter().unpaid"
+      (click)="toggleUnpaid()"
+    >
+      Reste à payer
+    </button>
+    @if (filter().transferStatus; as t) {
+      <span class="chip"
+        >{{ transfer[t].label }}
+        <button type="button" (click)="clearTransfer()" aria-label="Retirer ce filtre">
+          ×
+        </button></span
+      >
+    }
+    @if (hasFilter()) {
+      <button type="button" class="btn btn-ghost" (click)="clear()">Effacer les filtres</button>
+    }
+  </div>
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading() && !result()) {
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (result()?.content?.length === 0) {
+    <div class="empty">
+      <p>
+        <strong>{{
+          hasFilter() ? 'Aucune commande pour ces filtres.' : 'Aucune commande pour le moment.'
+        }}</strong>
+      </p>
+      @if (hasFilter()) {
+        <button type="button" class="btn btn-secondary" (click)="clear()">
+          Effacer les filtres
+        </button>
+      } @else {
+        <a class="btn btn-primary" routerLink="/orders/new">Enregistrer une vente</a>
+      }
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-wrap" [class.dim]="loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Commande</th>
+            <th>Client</th>
+            <th>Paiement</th>
+            <th class="right">Articles</th>
+            <th class="right">Total (MAD)</th>
+            <th>Statut</th>
+            <th class="right">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of r.content; track o.id) {
+            <tr class="clickable" (click)="open(o)">
+              <td>
+                <a
+                  class="row-link"
+                  [routerLink]="['/orders', o.id]"
+                  (click)="$event.stopPropagation()"
+                  >{{ o.orderNumber }}</a
+                >
+                <span class="sub"
+                  >{{ o.channel === 'WEB' ? 'Site' : 'Magasin'
+                  }}{{ o.locationName ? ' · ' + o.locationName : '' }}</span
+                >
+              </td>
+              <td>
+                {{ o.customerName }}
+                <span class="sub"
+                  >{{ o.customerPhone }}{{ o.deliveryCity ? ' · ' + o.deliveryCity : '' }}</span
+                >
+              </td>
+              <td>
+                {{ payment[o.paymentMethod] }}
+                @if (o.transferStatus; as t) {
+                  <span [class]="'badge badge-' + transfer[t].tone + ' small'">{{
+                    transfer[t].label
+                  }}</span>
+                }
+              </td>
+              <td class="right num">{{ o.itemCount }}</td>
+              <td class="right num">
+                {{ o.totalCents | money }}
+                @if (o.balanceCents > 0 && o.status === 'DELIVERED') {
+                  <span class="owed">reste {{ o.balanceCents | money }}</span>
+                }
+              </td>
+              <td>
+                <span [class]="'badge badge-' + status[o.status].tone">{{
+                  status[o.status].label
+                }}</span>
+              </td>
+              <td class="right muted">{{ o.createdAt | relativeTime }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="r.page"
+      [size]="pageSize"
+      [total]="r.totalElements"
+      [totalPages]="r.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>
