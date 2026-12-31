@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,8 +13,15 @@ import { errorMessage } from '../../core/http/api-error';
 import { parseMoney, toMoneyInput } from '../../shared/format/money';
 import { Icon } from '../../shared/icon/icon';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
+import { downloadBlob } from '../../shared/format/download-blob';
 import { ToastService } from '../../shared/ui/toast.service';
-import { SETTINGS_ERRORS, SettingsApi, SettingsRequest, ShopSettings } from './settings.api';
+import {
+  backupFileName,
+  SETTINGS_ERRORS,
+  SettingsApi,
+  SettingsRequest,
+  ShopSettings,
+} from './settings.api';
 
 const MONEY = /^\s*\d[\d\s]*([.,]\d{1,2})?\s*$/;
 const HTTPS = /^https:\/\/.+/;
@@ -37,6 +45,8 @@ export class SettingsPage implements OnInit {
   protected readonly saveError = signal<string | null>(null);
   protected readonly logoBusy = signal(false);
   protected readonly confirmLogo = signal(false);
+
+  protected readonly backingUp = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     companyName: ['', [Validators.required, Validators.maxLength(160)]],
@@ -200,5 +210,25 @@ export class SettingsPage implements OnInit {
       instagramUrl: s.instagramUrl ?? '',
       facebookUrl: s.facebookUrl ?? '',
     });
+  }
+
+  protected backup(): void {
+    this.backingUp.set(true);
+    downloadBlob(
+      this.api.backup(),
+      backupFileName(),
+      (err) => {
+        this.backingUp.set(false);
+        this.toast.error(
+          err instanceof HttpErrorResponse && err.status === 503
+            ? 'La sauvegarde n’a pas pu être faite sur le serveur. Réessayez plus tard.'
+            : errorMessage(err),
+        );
+      },
+      () => {
+        this.backingUp.set(false);
+        this.toast.ok('Sauvegarde téléchargée');
+      },
+    );
   }
 }

@@ -44,6 +44,12 @@ export const SETTINGS_ERRORS: Record<string, string> = {
   IMAGE_STORAGE_NOT_CONFIGURED: "Le stockage des images n'est pas configuré (Cloudinary).",
 };
 
+/** File name of a downloaded backup: ely-sauvegarde-2026-12-31-1641.sql.gz */
+export function backupFileName(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `ely-sauvegarde-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}.sql.gz`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SettingsApi {
   private readonly http = inject(HttpClient);
@@ -64,5 +70,10 @@ export class SettingsApi {
 
   deleteLogo(): Observable<ShopSettings> {
     return this.http.delete<ShopSettings>(apiUrl('/api/admin/settings/logo'));
+  }
+
+  /** Full copy of the database (ADMIN), as a gzipped SQL file. */
+  backup(): Observable<Blob> {
+    return this.http.get(apiUrl('/api/admin/backup'), { responseType: 'blob' });
   }
 }

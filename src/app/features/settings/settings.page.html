@@ -299,6 +299,25 @@
     </div>
   </form>
 
+  <section class="card section backup">
+    <div class="intro">
+      <h2>Sauvegarde</h2>
+      <p>
+        Une copie complète des données (articles, stock, ventes, clients, crédit, paramètres) à
+        garder sur votre ordinateur ou une clé USB. Les photos sont déjà en ligne (Cloudinary).
+      </p>
+    </div>
+    <div class="backup-action">
+      <button type="button" class="btn btn-secondary" [disabled]="backingUp()" (click)="backup()">
+        <app-icon name="download" [size]="16" />
+        {{ backingUp() ? 'Préparation…' : 'Télécharger une sauvegarde' }}
+      </button>
+      <p class="muted small">
+        Fichier .sql.gz. Pour le restaurer, demandez à la personne qui gère le serveur.
+      </p>
+    </div>
+  </section>
+
   <app-confirm-dialog
     [open]="confirmLogo()"
     heading="Supprimer le logo ?"

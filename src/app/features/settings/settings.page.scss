@@ -135,3 +135,20 @@
     align-items: stretch;
   }
 }
+
+.backup {
+  max-width: 1080px;
+  margin-top: 16px;
+}
+
+.backup-action {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  align-content: start;
+
+  .small {
+    margin: 0;
+    font-size: 12px;
+  }
+}
