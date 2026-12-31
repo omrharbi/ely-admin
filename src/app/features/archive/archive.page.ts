@@ -101,6 +101,12 @@ export class ArchivePage {
     return ARCHIVE_TYPES.find((t) => t.type === type)?.label ?? '';
   }
 
+  protected purgeMessage(): string {
+    return this.toPurge()?.type === 'CUSTOMER'
+      ? 'Le client et toutes ses ventes seront effacés de la base de données. Cette action ne peut pas être annulée.'
+      : 'Il sera effacé de la base de données. Cette action ne peut pas être annulée.';
+  }
+
   protected setType(type: ArchiveType): void {
     this.navigate({ type, page: 0 });
   }

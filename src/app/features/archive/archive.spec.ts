@@ -26,6 +26,15 @@ describe('ArchiveApi', () => {
     expect(http.expectOne('/api/admin/orders/o1').request.method).toBe('DELETE');
   });
 
+  it('sends a customer with all his orders only when asked', () => {
+    api.archive('CUSTOMER', 'c1').subscribe();
+    api.archive('CUSTOMER', 'c2', true).subscribe();
+    expect(http.expectOne('/api/admin/customers/c1').request.params.has('withOrders')).toBe(false);
+    expect(
+      http.expectOne((r) => r.url === '/api/admin/customers/c2').request.params.get('withOrders'),
+    ).toBe('true');
+  });
+
   it('restores with POST and erases for good with DELETE on the archive', () => {
     api.restore('CUSTOMER', 'c1').subscribe();
     api.purge('CUSTOMER', 'c1').subscribe();

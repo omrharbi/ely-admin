@@ -20,8 +20,10 @@ export class ArchiveApi {
   private readonly http = inject(HttpClient);
 
   /** "Supprimer" anywhere in the admin: the item goes to the archive. */
-  archive(type: ArchiveType, id: string): Observable<void> {
-    return this.http.delete<void>(apiUrl(`/api/admin/${RESOURCE[type]}/${id}`));
+  archive(type: ArchiveType, id: string, withRelated = false): Observable<void> {
+    // A customer can go with all his orders (asked after a CUSTOMER_HAS_ORDERS refusal).
+    const params = withRelated ? new HttpParams().set('withOrders', true) : undefined;
+    return this.http.delete<void>(apiUrl(`/api/admin/${RESOURCE[type]}/${id}`), { params });
   }
 
   list(type: ArchiveType, q: string | undefined, page: number): Observable<Page<ArchivedItem>> {

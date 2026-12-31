@@ -115,7 +115,7 @@
 <app-confirm-dialog
   [open]="toPurge() !== null"
   [heading]="'Supprimer définitivement « ' + (toPurge()?.label ?? '') + ' » ?'"
-  message="Il sera effacé de la base de données. Cette action ne peut pas être annulée."
+  [message]="purgeMessage()"
   confirmLabel="Supprimer définitivement"
   [busy]="busyId() !== null && busyId() === toPurge()?.id"
   (confirm)="confirmPurge()"
