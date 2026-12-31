@@ -28,6 +28,8 @@ const MESSAGES: Record<string, string> = {
   RESTORE_CONFLICT: 'Un élément actif porte déjà ce nom, téléphone, e-mail ou cette référence.',
   PURGE_HAS_SALES:
     'Cet article apparaît dans des ventes : il reste dans l’Archive pour garder les factures justes.',
+  CUSTOMER_HAS_SALES:
+    'Ce client a des ventes livrées ou en cours : il reste dans l’Archive pour garder les factures et le chiffre d’affaires justes.',
   PURGE_HAS_ORDERS:
     'Des ventes y sont liées : il reste dans l’Archive pour garder les factures justes.',
   PURGE_IN_USE: 'Encore utilisé ailleurs : suppression définitive impossible.',
