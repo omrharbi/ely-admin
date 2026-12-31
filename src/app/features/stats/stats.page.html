@@ -3,9 +3,19 @@
     <h1>Statistiques</h1>
     <p class="subtitle">Ventes livrées (facturées), par date de facture.</p>
   </div>
-  <button type="button" class="btn btn-secondary" [disabled]="exporting()" (click)="export()">
-    <app-icon name="receipt" /> {{ exporting() ? 'Préparation…' : 'Exporter en Excel' }}
-  </button>
+  <div class="header-actions">
+    <button
+      type="button"
+      class="btn btn-secondary"
+      [disabled]="exportingPdf()"
+      (click)="exportPdf()"
+    >
+      <app-icon name="download" /> {{ exportingPdf() ? 'Préparation…' : 'Rapport PDF' }}
+    </button>
+    <button type="button" class="btn btn-secondary" [disabled]="exporting()" (click)="export()">
+      <app-icon name="receipt" /> {{ exporting() ? 'Préparation…' : 'Exporter en Excel' }}
+    </button>
+  </div>
 </header>
 
 <div class="filters">

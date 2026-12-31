@@ -75,6 +75,14 @@ export class StatsApi {
       responseType: 'blob',
     });
   }
+
+  /** Printable PDF report (totals, breakdowns, best sellers, list of sales), same dates and garage. */
+  reportPdf(q: StatsQuery): Observable<Blob> {
+    return this.http.get(apiUrl('/api/admin/exports/sales-report.pdf'), {
+      params: params(q),
+      responseType: 'blob',
+    });
+  }
 }
 
 function params(q: StatsQuery): HttpParams {

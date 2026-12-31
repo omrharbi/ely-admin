@@ -48,6 +48,7 @@ export class StatsPage {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly exporting = signal(false);
+  protected readonly exportingPdf = signal(false);
   protected readonly today = isoDay(new Date());
 
   protected readonly cards = computed(() => {
@@ -172,6 +173,23 @@ export class StatsPage {
       () => {
         this.exporting.set(false);
         this.toast.ok('Fichier Excel téléchargé');
+      },
+    );
+  }
+
+  protected exportPdf(): void {
+    const q = this.query();
+    this.exportingPdf.set(true);
+    downloadBlob(
+      this.api.reportPdf(q),
+      `rapport-ventes-${q.from}-au-${q.to}.pdf`,
+      (err) => {
+        this.exportingPdf.set(false);
+        this.toast.error(errorMessage(err, STATS_ERRORS));
+      },
+      () => {
+        this.exportingPdf.set(false);
+        this.toast.ok('Rapport PDF téléchargé');
       },
     );
   }
