@@ -27,13 +27,19 @@
 </nav>
 
 @if (auth.user(); as user) {
-  <div class="me">
+  <a
+    class="me"
+    routerLink="/account"
+    routerLinkActive="active"
+    title="Mon compte"
+    (click)="navigate.emit()"
+  >
     <span class="avatar" aria-hidden="true">{{ initials() }}</span>
     <div class="who">
       <strong>{{ user.fullName }}</strong>
       <span>{{ user.role === 'ADMIN' ? 'Administrateur' : 'Vendeur' }}</span>
     </div>
-  </div>
+  </a>
   <button type="button" class="logout" (click)="auth.logout()">
     <app-icon name="logout" /> Se déconnecter
   </button>

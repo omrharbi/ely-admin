@@ -134,6 +134,12 @@ export const routes: Routes = [
           import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
       {
+        path: 'account',
+        title: 'Mon compte · ELY',
+        data: { heading: 'Mon compte' },
+        loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage),
+      },
+      {
         path: 'archive',
         title: 'Archive · ELY',
         data: { heading: 'Archive' },

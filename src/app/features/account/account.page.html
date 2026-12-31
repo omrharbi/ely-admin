@@ -1,0 +1,78 @@
+<header class="page-header">
+  <div>
+    <h1>Mon compte</h1>
+    <p class="subtitle">Vos informations et votre mot de passe.</p>
+  </div>
+</header>
+
+<div class="grid">
+  @if (auth.user(); as u) {
+    <section class="card block">
+      <h2>Profil</h2>
+      <dl>
+        <dt>Nom</dt>
+        <dd>{{ u.fullName }}</dd>
+        <dt>E-mail</dt>
+        <dd>{{ u.email }}</dd>
+        <dt>Rôle</dt>
+        <dd>{{ u.role === 'ADMIN' ? 'Administrateur' : 'Vendeur' }}</dd>
+      </dl>
+      <p class="hint">Pour changer le nom ou l'e-mail, demandez à un administrateur.</p>
+    </section>
+  }
+
+  <form class="card block" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2>Changer le mot de passe</h2>
+
+    <label class="field">
+      <span>Mot de passe actuel</span>
+      <input
+        class="input"
+        [type]="show() ? 'text' : 'password'"
+        formControlName="currentPassword"
+        autocomplete="current-password"
+        [attr.aria-invalid]="bad('currentPassword')"
+      />
+    </label>
+
+    <label class="field">
+      <span>Nouveau mot de passe</span>
+      <input
+        class="input"
+        [type]="show() ? 'text' : 'password'"
+        formControlName="newPassword"
+        autocomplete="new-password"
+        [attr.aria-invalid]="bad('newPassword')"
+      />
+      <small [class.err]="bad('newPassword')">8 caractères minimum.</small>
+    </label>
+
+    <label class="field">
+      <span>Confirmer le nouveau mot de passe</span>
+      <input
+        class="input"
+        [type]="show() ? 'text' : 'password'"
+        formControlName="confirm"
+        autocomplete="new-password"
+        [attr.aria-invalid]="bad('confirm') || mismatch()"
+      />
+      @if (mismatch()) {
+        <small class="err">Les deux mots de passe ne sont pas identiques.</small>
+      }
+    </label>
+
+    <label class="check">
+      <input type="checkbox" [checked]="show()" (change)="show.set(!show())" />
+      Afficher les mots de passe
+    </label>
+
+    @if (serverError(); as e) {
+      <p class="alert alert-danger" role="alert">{{ e }}</p>
+    }
+
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      <app-icon name="check" [size]="16" />
+      {{ saving() ? 'Enregistrement…' : 'Changer le mot de passe' }}
+    </button>
+  </form>
+</div>
