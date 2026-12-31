@@ -169,6 +169,17 @@
                       Réactiver
                     </button>
                   }
+                  @if (!l.isDefault) {
+                    <app-archive-button
+                      type="LOCATION"
+                      [itemId]="l.id"
+                      [name]="l.name"
+                      label="Supprimer le garage"
+                      what="Le garage (vide de stock)"
+                      [icon]="true"
+                      (archived)="removed(l.id)"
+                    />
+                  }
                 </td>
               </tr>
             }

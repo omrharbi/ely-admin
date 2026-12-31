@@ -347,3 +347,10 @@
     max-width: none;
   }
 }
+
+/* "Supprimer" at the end of a form or drawer: kept apart from the save button. */
+.danger-zone {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}

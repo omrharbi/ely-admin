@@ -134,6 +134,13 @@ export const routes: Routes = [
           import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
       {
+        path: 'archive',
+        title: 'Archive · ELY',
+        data: { heading: 'Archive' },
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/archive/archive.page').then((m) => m.ArchivePage),
+      },
+      {
         path: 'stats',
         title: 'Statistiques · ELY',
         data: { heading: 'Statistiques' },

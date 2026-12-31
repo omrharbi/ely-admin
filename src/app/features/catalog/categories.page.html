@@ -120,15 +120,15 @@
                   >
                     <app-icon name="edit" [size]="16" />
                   </button>
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-icon"
-                    (click)="toDelete.set(c)"
-                    [attr.aria-label]="'Supprimer ' + c.name"
-                    title="Supprimer"
-                  >
-                    <app-icon name="trash" [size]="16" />
-                  </button>
+                  <app-archive-button
+                    type="CATEGORY"
+                    [itemId]="c.id"
+                    [name]="c.name"
+                    label="Supprimer la catégorie"
+                    what="La catégorie"
+                    [icon]="true"
+                    (archived)="removed(c.id)"
+                  />
                 </td>
               </tr>
             }
@@ -138,13 +138,3 @@
     </div>
   }
 </section>
-
-<app-confirm-dialog
-  [open]="toDelete() !== null"
-  [heading]="'Supprimer « ' + (toDelete()?.name ?? '') + ' » ?'"
-  message="Possible seulement si la catégorie ne contient aucun article. Cette action est définitive."
-  confirmLabel="Supprimer la catégorie"
-  [busy]="deleting()"
-  (confirm)="confirmDelete()"
-  (cancel)="toDelete.set(null)"
-/>

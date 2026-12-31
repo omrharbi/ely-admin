@@ -45,6 +45,9 @@ import {
       background: var(--surface);
       color: var(--ink);
       box-shadow: var(--shadow-lg);
+      /* Can sit inside a table cell: don't inherit its nowrap / right alignment. */
+      white-space: normal;
+      text-align: start;
     }
     dialog::backdrop {
       background: rgb(17 19 23 / 45%);

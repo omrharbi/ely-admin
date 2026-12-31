@@ -197,6 +197,23 @@
           </dl>
         }
       </section>
+      @if (auth.isAdmin()) {
+        <section class="card block">
+          <h2>Supprimer</h2>
+          <p class="muted small">
+            Possible quand il ne doit rien et n'a pas de commande en cours. Ses anciennes ventes
+            restent.
+          </p>
+          <app-archive-button
+            type="CUSTOMER"
+            [itemId]="c.id"
+            [name]="c.fullName"
+            label="Supprimer le client"
+            what="Le client"
+            (archived)="goToList()"
+          />
+        </section>
+      }
     </aside>
   </div>
 }

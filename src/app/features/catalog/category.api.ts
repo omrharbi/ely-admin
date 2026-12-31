@@ -19,8 +19,4 @@ export class CategoryApi {
   update(id: string, request: CategoryRequest): Observable<Category> {
     return this.http.put<Category>(apiUrl(`/api/admin/categories/${id}`), request);
   }
-
-  delete(id: string): Observable<void> {
-    return this.http.delete<void>(apiUrl(`/api/admin/categories/${id}`));
-  }
 }

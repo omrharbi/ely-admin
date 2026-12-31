@@ -48,6 +48,11 @@ export class OrdersApi {
     return this.http.post<OrderDetail>(apiUrl(`/api/admin/orders/${id}/status`), body);
   }
 
+  /** ADMIN: a payment typed by mistake; the amount is owed again. */
+  deletePayment(id: string, paymentId: string): Observable<OrderDetail> {
+    return this.http.delete<OrderDetail>(apiUrl(`/api/admin/orders/${id}/payments/${paymentId}`));
+  }
+
   addPayment(id: string, body: PaymentRequest): Observable<OrderDetail> {
     return this.http.post<OrderDetail>(apiUrl(`/api/admin/orders/${id}/payments`), body);
   }

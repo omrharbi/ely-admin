@@ -1,0 +1,123 @@
+<header class="page-header">
+  <div>
+    <h1>Archive</h1>
+    <p class="subtitle">
+      Tout ce qui a été supprimé. Restaurez un élément pour le retrouver partout, ou supprimez-le
+      définitivement.
+    </p>
+  </div>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Type d'élément">
+  @for (t of types; track t.type) {
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="filter().type === t.type"
+      (click)="setType(t.type)"
+    >
+      {{ t.label }}
+      @if (counts()[t.type]; as n) {
+        <span class="count">{{ n }}</span>
+      }
+    </button>
+  }
+</div>
+
+<section class="card list">
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Rechercher</span>
+      <input
+        class="input"
+        type="search"
+        placeholder="Rechercher dans l’archive…"
+        [value]="filter().q ?? ''"
+        (input)="onSearch($event)"
+      />
+    </label>
+  </div>
+
+  @if (error(); as e) {
+    <p class="alert alert-danger" role="alert">{{ e }}</p>
+  } @else if (loading() && !result()) {
+    @for (i of [1, 2, 3]; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  } @else if (result()?.content?.length === 0) {
+    <div class="empty">
+      <app-icon name="archive" [size]="28" />
+      <p>
+        <strong>{{
+          filter().q ? 'Rien trouvé.' : typeLabel(filter().type) + ' : l’archive est vide.'
+        }}</strong>
+      </p>
+      <p class="muted">Ce que vous supprimez arrive ici.</p>
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-wrap" [class.dim]="loading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{{ typeLabel(filter().type) }}</th>
+            <th class="when">Supprimé</th>
+            <th class="by">Par</th>
+            <th class="right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of r.content; track item.id) {
+            <tr>
+              <td class="name">
+                <strong>{{ item.label }}</strong>
+                @if (item.detail) {
+                  <span class="sub">{{ item.detail }}</span>
+                }
+              </td>
+              <td class="muted when">{{ item.archivedAt | relativeTime }}</td>
+              <td class="muted by">{{ item.archivedByName ?? '—' }}</td>
+              <td class="right actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="busyId() === item.id"
+                  [attr.aria-label]="'Restaurer ' + item.label"
+                  (click)="restore(item)"
+                >
+                  <app-icon name="restore" [size]="14" /> <span class="txt">Restaurer</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon danger"
+                  [disabled]="busyId() === item.id"
+                  (click)="toPurge.set(item)"
+                  [attr.aria-label]="'Supprimer définitivement ' + item.label"
+                  title="Supprimer définitivement"
+                >
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="r.page"
+      [size]="pageSize"
+      [total]="r.totalElements"
+      [totalPages]="r.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  }
+</section>
+
+<app-confirm-dialog
+  [open]="toPurge() !== null"
+  [heading]="'Supprimer définitivement « ' + (toPurge()?.label ?? '') + ' » ?'"
+  message="Il sera effacé de la base de données. Cette action ne peut pas être annulée."
+  confirmLabel="Supprimer définitivement"
+  [busy]="busyId() !== null && busyId() === toPurge()?.id"
+  (confirm)="confirmPurge()"
+  (cancel)="toPurge.set(null)"
+/>

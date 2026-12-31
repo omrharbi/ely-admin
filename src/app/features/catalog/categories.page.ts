@@ -9,18 +9,18 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ArchiveButton } from '../archive/archive-button';
 import { errorMessage } from '../../core/http/api-error';
 import { Icon } from '../../shared/icon/icon';
-import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { ToastService } from '../../shared/ui/toast.service';
 import { Category } from './catalog.models';
 import { CATALOG_ERRORS } from './catalog.labels';
 import { CategoryApi } from './category.api';
 
-/** ADMIN: create, rename and delete categories. */
+/** ADMIN: create, rename and delete (archive) categories. */
 @Component({
   selector: 'app-categories-page',
-  imports: [ReactiveFormsModule, RouterLink, Icon, ConfirmDialog],
+  imports: [ReactiveFormsModule, RouterLink, Icon, ArchiveButton],
   templateUrl: './categories.page.html',
   styleUrl: './categories.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,9 +49,6 @@ export class CategoriesPage implements OnInit {
   });
   protected readonly savingEdit = signal(false);
   protected readonly editError = signal<string | null>(null);
-
-  protected readonly toDelete = signal<Category | null>(null);
-  protected readonly deleting = signal(false);
 
   ngOnInit(): void {
     this.reload();
@@ -114,26 +111,9 @@ export class CategoriesPage implements OnInit {
       });
   }
 
-  protected confirmDelete(): void {
-    const c = this.toDelete();
-    if (!c) return;
-    this.deleting.set(true);
-    this.api
-      .delete(c.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.deleting.set(false);
-          this.toDelete.set(null);
-          this.categories.update((list) => list.filter((x) => x.id !== c.id));
-          this.toast.ok(`Catégorie « ${c.name} » supprimée`);
-        },
-        error: (err) => {
-          this.deleting.set(false);
-          this.toDelete.set(null);
-          this.toast.error(errorMessage(err, CATALOG_ERRORS));
-        },
-      });
+  /** Sent to the archive from its row. */
+  protected removed(id: string): void {
+    this.categories.update((list) => list.filter((x) => x.id !== id));
   }
 
   private reload(): void {

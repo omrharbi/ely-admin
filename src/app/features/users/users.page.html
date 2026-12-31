@@ -174,5 +174,19 @@
     <button type="submit" class="btn btn-primary" [disabled]="saving()">
       {{ saving() ? 'Enregistrement…' : editing() === 'new' ? 'Créer le compte' : 'Enregistrer' }}
     </button>
+    @if (editing(); as u) {
+      @if (u !== 'new' && !isMe(u)) {
+        <div class="danger-zone">
+          <app-archive-button
+            type="USER"
+            [itemId]="u.id"
+            [name]="u.fullName"
+            label="Supprimer le compte"
+            what="Le compte"
+            (archived)="onArchived(u.id)"
+          />
+        </div>
+      }
+    }
   </form>
 </app-drawer>

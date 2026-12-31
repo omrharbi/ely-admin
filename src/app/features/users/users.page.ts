@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ArchiveButton } from '../archive/archive-button';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Role } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -20,7 +21,7 @@ import { AppUser, USER_ERRORS, UsersApi } from './users.api';
 /** ADMIN: who can sign in to this admin, and with which role. */
 @Component({
   selector: 'app-users-page',
-  imports: [ReactiveFormsModule, Icon, Drawer, RelativeTimePipe],
+  imports: [ReactiveFormsModule, Icon, Drawer, RelativeTimePipe, ArchiveButton],
   templateUrl: './users.page.html',
   styleUrl: './users.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +50,11 @@ export class UsersPage implements OnInit {
 
   ngOnInit(): void {
     this.reload();
+  }
+
+  protected onArchived(id: string): void {
+    this.editing.set(null);
+    this.users.update((list) => list.filter((x) => x.id !== id));
   }
 
   protected isMe(u: AppUser): boolean {

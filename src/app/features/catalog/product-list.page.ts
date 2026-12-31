@@ -18,6 +18,7 @@ import {
   tap,
 } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { ArchiveButton } from '../archive/archive-button';
 import { errorMessage } from '../../core/http/api-error';
 import { Page } from '../../core/http/page';
 import { formatMargin } from '../../shared/format/money';
@@ -31,7 +32,7 @@ import { PRODUCT_PAGE_SIZE, ProductApi } from './product.api';
 
 @Component({
   selector: 'app-product-list-page',
-  imports: [RouterLink, Icon, MoneyPipe, Pagination],
+  imports: [RouterLink, Icon, MoneyPipe, Pagination, ArchiveButton],
   templateUrl: './product-list.page.html',
   styleUrl: './product-list.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,6 +101,19 @@ export class ProductListPage {
     this.search$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(destroyRef))
       .subscribe((q) => this.apply({ q: q.trim() || undefined }));
+  }
+
+  /** Sent to the archive from its row. */
+  protected removed(id: string): void {
+    this.result.update((r) =>
+      r
+        ? {
+            ...r,
+            content: r.content.filter((x) => x.id !== id),
+            totalElements: r.totalElements - 1,
+          }
+        : r,
+    );
   }
 
   protected onSearch(event: Event): void {

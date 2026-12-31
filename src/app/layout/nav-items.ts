@@ -40,6 +40,7 @@ export const NAV: NavSection[] = [
       { label: 'Statistiques', path: '/stats', icon: 'chart', adminOnly: true },
       { label: 'Utilisateurs', path: '/users', icon: 'userCog', adminOnly: true },
       { label: 'Paramètres', path: '/settings', icon: 'settings', adminOnly: true },
+      { label: 'Archive', path: '/archive', icon: 'archive', adminOnly: true },
     ],
   },
 ];

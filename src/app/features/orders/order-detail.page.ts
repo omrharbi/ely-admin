@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { parseMoney, toMoneyInput } from '../../shared/format/money';
@@ -19,7 +19,9 @@ import { openBlob } from '../../shared/format/open-blob';
 import { RelativeTimePipe } from '../../shared/format/relative-time';
 import { Icon } from '../../shared/icon/icon';
 import { ORDER_STATUS } from '../../shared/labels/order-labels';
+import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { ToastService } from '../../shared/ui/toast.service';
+import { ArchiveButton } from '../archive/archive-button';
 import { OrdersApi } from './orders.api';
 import {
   ORDER_ERRORS,
@@ -29,7 +31,7 @@ import {
   STATUS_DONE,
   TRANSFER_LABEL,
 } from './orders.labels';
-import { OrderDetail, OrderStatus, PaymentMethod } from './orders.models';
+import { OrderDetail, OrderStatus, Payment, PaymentMethod } from './orders.models';
 import { StatusDialog } from './status-dialog';
 
 const DATE_TIME = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -38,7 +40,16 @@ const MONEY = /^\s*\d[\d\s]*([.,]\d{1,2})?\s*$/;
 
 @Component({
   selector: 'app-order-detail-page',
-  imports: [ReactiveFormsModule, RouterLink, Icon, MoneyPipe, RelativeTimePipe, StatusDialog],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    Icon,
+    MoneyPipe,
+    RelativeTimePipe,
+    StatusDialog,
+    ConfirmDialog,
+    ArchiveButton,
+  ],
   templateUrl: './order-detail.page.html',
   styleUrl: './order-detail.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +62,7 @@ export class OrderDetailPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly statusLabel = ORDER_STATUS;
   protected readonly paymentLabel = PAYMENT_LABEL;
@@ -59,6 +71,8 @@ export class OrderDetailPage {
   protected readonly shopPayments = SHOP_PAYMENTS;
 
   protected readonly order = signal<OrderDetail | null>(null);
+  protected readonly paymentToDelete = signal<Payment | null>(null);
+  protected readonly deletingPayment = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly target = signal<OrderStatus | null>(null);
 
@@ -149,6 +163,33 @@ export class OrderDetailPage {
         error: (err) => {
           this.paying.set(false);
           this.payError.set(errorMessage(err, ORDER_ERRORS));
+        },
+      });
+  }
+
+  protected goToList(): void {
+    void this.router.navigate(['/orders']);
+  }
+
+  protected deletePayment(): void {
+    const p = this.paymentToDelete();
+    const o = this.order();
+    if (!p || !o) return;
+    this.deletingPayment.set(true);
+    this.api
+      .deletePayment(o.id, p.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.deletingPayment.set(false);
+          this.paymentToDelete.set(null);
+          this.setOrder(updated);
+          this.toast.ok('Paiement supprimé : le montant redevient dû');
+        },
+        error: (err) => {
+          this.deletingPayment.set(false);
+          this.paymentToDelete.set(null);
+          this.toast.error(errorMessage(err, ORDER_ERRORS));
         },
       });
   }

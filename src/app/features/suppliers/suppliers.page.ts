@@ -11,6 +11,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { ArchiveButton } from '../archive/archive-button';
 import { errorMessage } from '../../core/http/api-error';
 import { Page } from '../../core/http/page';
 import { Icon } from '../../shared/icon/icon';
@@ -34,7 +35,7 @@ interface Filter {
 /** ADMIN: who the shop buys from. Linked to products (purchase prices, stats by supplier). */
 @Component({
   selector: 'app-suppliers-page',
-  imports: [ReactiveFormsModule, RouterLink, Icon, Drawer, Pagination],
+  imports: [ReactiveFormsModule, RouterLink, Icon, Drawer, Pagination, ArchiveButton],
   templateUrl: './suppliers.page.html',
   styleUrl: './suppliers.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -138,6 +139,11 @@ export class SuppliersPage {
       });
     }
     this.editing.set(s);
+  }
+
+  protected onArchived(): void {
+    this.editing.set(null);
+    this.reload$.next();
   }
 
   protected bad(name: keyof typeof this.form.controls): boolean {

@@ -387,6 +387,21 @@
             Décochez pour masquer l'article sans le supprimer (historique des ventes conservé).
           </p>
         </section>
+
+        @if (!isNew() && auth.isAdmin() && product(); as p) {
+          <section class="card section">
+            <h2>Supprimer</h2>
+            <p class="hint">L'article part dans l'Archive : vous pourrez le restaurer.</p>
+            <app-archive-button
+              type="PRODUCT"
+              [itemId]="p.id"
+              [name]="p.name"
+              label="Supprimer l'article"
+              what="L'article"
+              (archived)="goToList()"
+            />
+          </section>
+        }
       </aside>
     </div>
   </form>

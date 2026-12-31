@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Page } from '../../core/http/page';
 import { MoneyPipe } from '../../shared/format/money.pipe';
@@ -17,6 +18,7 @@ import { RelativeTimePipe } from '../../shared/format/relative-time';
 import { Icon } from '../../shared/icon/icon';
 import { ORDER_STATUS } from '../../shared/labels/order-labels';
 import { ToastService } from '../../shared/ui/toast.service';
+import { ArchiveButton } from '../archive/archive-button';
 import { OrdersApi } from '../orders/orders.api';
 import { PAYMENT_LABEL } from '../orders/orders.labels';
 import { OrderSummary } from '../orders/orders.models';
@@ -31,7 +33,7 @@ const DATE = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short' });
 /** One customer: details (editable), what they owe, their orders. */
 @Component({
   selector: 'app-customer-detail-page',
-  imports: [RouterLink, Icon, MoneyPipe, RelativeTimePipe, CustomerFields],
+  imports: [RouterLink, Icon, MoneyPipe, RelativeTimePipe, CustomerFields, ArchiveButton],
   templateUrl: './customer-detail.page.html',
   styleUrl: './customer-detail.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +45,8 @@ export class CustomerDetailPage {
   private readonly orders = inject(OrdersApi);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
 
   protected readonly statusLabel = ORDER_STATUS;
   protected readonly paymentLabel = PAYMENT_LABEL;
@@ -60,6 +64,10 @@ export class CustomerDetailPage {
 
   constructor() {
     effect(() => this.load(this.id()));
+  }
+
+  protected goToList(): void {
+    void this.router.navigate(['/customers']);
   }
 
   protected day(iso: string | null): string {

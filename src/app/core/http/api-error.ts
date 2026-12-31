@@ -13,6 +13,24 @@ const MESSAGES: Record<string, string> = {
   ACCESS_DENIED: "Vous n'avez pas accès à cette action.",
   VALIDATION_ERROR: 'Certains champs ne sont pas valides.',
   NOT_FOUND: 'Élément introuvable.',
+  // Archive (delete / restore / erase for good)
+  PRODUCT_RESERVED: 'Des commandes en cours réservent encore cet article.',
+  CUSTOMER_HAS_OPEN_ORDERS: 'Ce client a des commandes en cours.',
+  CUSTOMER_HAS_CREDIT: 'Ce client doit encore de l’argent : encaissez ou annulez d’abord.',
+  CUSTOMER_ARCHIVED: 'Un client avec ce téléphone est dans l’Archive : restaurez-le.',
+  CANNOT_ARCHIVE_SELF: 'Vous ne pouvez pas supprimer votre propre compte.',
+  LAST_ADMIN: 'C’est le dernier administrateur actif.',
+  LOCATION_IS_DEFAULT: 'Choisissez d’abord un autre garage par défaut.',
+  LOCATION_NOT_EMPTY: 'Il reste du stock dans ce garage : transférez-le d’abord.',
+  LOCATION_HAS_OPEN_ORDERS: 'Des commandes en cours utilisent ce garage.',
+  ORDER_NOT_CLOSED: 'Annulez ou retournez la vente avant de la supprimer.',
+  ORDER_NOT_DELIVERED: 'Seule une vente livrée a des paiements modifiables.',
+  RESTORE_CONFLICT: 'Un élément actif porte déjà ce nom, téléphone, e-mail ou cette référence.',
+  PURGE_HAS_SALES:
+    'Cet article apparaît dans des ventes : il reste dans l’Archive pour garder les factures justes.',
+  PURGE_HAS_ORDERS:
+    'Des ventes y sont liées : il reste dans l’Archive pour garder les factures justes.',
+  PURGE_IN_USE: 'Encore utilisé ailleurs : suppression définitive impossible.',
 };
 
 /** French message to show for any failed call. */

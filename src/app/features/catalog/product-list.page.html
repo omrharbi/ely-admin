@@ -111,6 +111,9 @@
               <th class="right">Marge</th>
             }
             <th>Statut</th>
+            @if (auth.isAdmin()) {
+              <th class="right"><span class="sr-only">Actions</span></th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -149,6 +152,19 @@
                   p.active ? 'En vente' : 'Masqué'
                 }}</span>
               </td>
+              @if (auth.isAdmin()) {
+                <td class="right">
+                  <app-archive-button
+                    type="PRODUCT"
+                    [itemId]="p.id"
+                    [name]="p.name"
+                    label="Supprimer l'article"
+                    what="L'article"
+                    [icon]="true"
+                    (archived)="removed(p.id)"
+                  />
+                </td>
+              }
             </tr>
           }
         </tbody>

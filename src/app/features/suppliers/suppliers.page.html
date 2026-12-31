@@ -191,5 +191,19 @@
     <button type="submit" class="btn btn-primary" [disabled]="saving()">
       {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
     </button>
+    @if (editing(); as s) {
+      @if (s !== 'new') {
+        <div class="danger-zone">
+          <app-archive-button
+            type="SUPPLIER"
+            [itemId]="s.id"
+            [name]="s.name"
+            label="Supprimer le fournisseur"
+            what="Le fournisseur"
+            (archived)="onArchived()"
+          />
+        </div>
+      }
+    }
   </form>
 </app-drawer>

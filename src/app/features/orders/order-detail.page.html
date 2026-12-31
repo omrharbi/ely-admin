@@ -37,6 +37,16 @@
           {{ actionLabel[s] }}
         </button>
       }
+      @if (auth.isAdmin() && (o.status === 'CANCELLED' || o.status === 'RETURNED')) {
+        <app-archive-button
+          type="ORDER"
+          [itemId]="o.id"
+          [name]="o.orderNumber"
+          label="Supprimer la vente"
+          what="La vente"
+          (archived)="goToList()"
+        />
+      }
     </div>
   </header>
 
@@ -145,6 +155,19 @@
                 <span class="muted"
                   >{{ date(p.paidAt) }}{{ p.createdByName ? ' · ' + p.createdByName : '' }}</span
                 >
+                @if (auth.isAdmin() && o.status === 'DELIVERED') {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon pay-delete"
+                    [attr.aria-label]="
+                      'Supprimer le paiement de ' + (p.amountCents | money) + ' MAD'
+                    "
+                    title="Supprimer ce paiement"
+                    (click)="paymentToDelete.set(p)"
+                  >
+                    <app-icon name="trash" [size]="14" />
+                  </button>
+                }
               </li>
             }
           </ul>
@@ -343,6 +366,16 @@
       }
     </aside>
   </div>
+
+  <app-confirm-dialog
+    [open]="paymentToDelete() !== null"
+    [heading]="'Supprimer le paiement de ' + (paymentToDelete()?.amountCents | money) + ' MAD ?'"
+    message="À utiliser pour un paiement saisi par erreur : le montant redevient dû par le client."
+    confirmLabel="Supprimer le paiement"
+    [busy]="deletingPayment()"
+    (confirm)="deletePayment()"
+    (cancel)="paymentToDelete.set(null)"
+  />
 
   <app-status-dialog
     [order]="o"

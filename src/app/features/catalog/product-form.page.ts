@@ -13,6 +13,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { startWith } from 'rxjs';
+import { ArchiveButton } from '../archive/archive-button';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { formatCents, formatMargin, parseMoney } from '../../shared/format/money';
@@ -29,7 +30,7 @@ import { SupplierOptionsApi } from './supplier-options.api';
 /** /products/new and /products/:id (same page, create or edit). */
 @Component({
   selector: 'app-product-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Icon, ProductPhotos],
+  imports: [ReactiveFormsModule, RouterLink, Icon, ProductPhotos, ArchiveButton],
   templateUrl: './product-form.page.html',
   styleUrl: './product-form.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -112,6 +113,10 @@ export class ProductFormPage implements OnInit {
 
   protected setType(type: ProductType): void {
     this.form.controls.type.setValue(type);
+  }
+
+  protected goToList(): void {
+    void this.router.navigate(['/products']);
   }
 
   protected save(): void {

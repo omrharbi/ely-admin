@@ -13,6 +13,7 @@ import { Observable } from 'rxjs';
 import { errorMessage } from '../../core/http/api-error';
 import { formatCount } from '../../shared/format/money';
 import { Icon } from '../../shared/icon/icon';
+import { ArchiveButton } from '../archive/archive-button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { ToastService } from '../../shared/ui/toast.service';
 import { StockApi } from './stock.api';
@@ -22,7 +23,7 @@ import { Location, LocationRequest } from './stock.models';
 /** ADMIN: garages / depots holding stock. */
 @Component({
   selector: 'app-locations-page',
-  imports: [ReactiveFormsModule, RouterLink, Icon, ConfirmDialog],
+  imports: [ReactiveFormsModule, RouterLink, Icon, ConfirmDialog, ArchiveButton],
   templateUrl: './locations.page.html',
   styleUrl: './locations.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -156,6 +157,11 @@ export class LocationsPage implements OnInit {
       address: v.address.trim() || null,
       active,
     };
+  }
+
+  /** Sent to the archive from its row. */
+  protected removed(id: string): void {
+    this.locations.update((list) => list.filter((x) => x.id !== id));
   }
 
   private reload(): void {
